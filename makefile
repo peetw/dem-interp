@@ -10,48 +10,49 @@ MKDIR = $(OBJDIR) $(BINDIR)
 # Binary file
 BIN = $(BINDIR)/DEM_Interp
 
-# Object files
-ELEV_OBJ := $(OBJDIR)/minMaxElev.o
-INTERP_OBJ := $(OBJDIR)/interpMissing.o
-RIVER_OBJ := $(OBJDIR)/river*.o
-OUTPUT_OBJ := $(OBJDIR)/output*.o
-TREE_OBJ := $(OBJDIR)/addTrees.o
-MAIN_OBJ := $(OBJDIR)/DEM_Interp.o
+# CPP object files
+CPP_SRC = $(wildcard $(SRCDIR)/*.cpp)
+CPP_OBJ = $(patsubst %.cpp,%.o,$(subst $(SRCDIR),$(OBJDIR),$(CPP_SRC)))
 
-# Header files
-HEADER := $(SRCDIR)/header.h
+# Dependency file
+DEP = .depend
 
-# LINK
-all: $(MKDIR) $(ELEV_OBJ) $(INTERP_OBJ) $(RIVER_OBJ) $(OUTPUT_OBJ) $(TREE_OBJ) $(MAIN_OBJ)
-	@rm -f $(BIN)
-	g++ $(OBJDIR)/*.o -o $(BIN)
-	@echo "\n**** Compiled on: "`date`" ****"
+# Compiler options
+CXXFLAGS = -c -O3
+
+# Libraries
+CXXLIBPATHS =
+CXXLIBS =
+
+
+# DEFAULT TARGET
+all: $(MKDIR) $(BIN)
 
 # CREATE DIRS
 $(MKDIR):
 	mkdir -p $@
 
-# COMPILE
-$(ELEV_OBJ): $(SRCDIR)/minMaxElev.cpp $(HEADER)
-	g++ -c -O3 $(SRCDIR)/minMaxElev.cpp -o $(OBJDIR)/minMaxElev.o
-	
-$(INTERP_OBJ): $(SRCDIR)/interpMissing.cpp $(HEADER)
-	g++ -c -O3 $(SRCDIR)/interpMissing.cpp -o $(OBJDIR)/interpMissing.o
-	
-$(RIVER_OBJ): $(SRCDIR)/river*.cpp $(HEADER)
-	g++ -c -O3 $(SRCDIR)/river*.cpp; \
-	mv *.o $(OBJDIR)
-	
-$(OUTPUT_OBJ): $(SRCDIR)/output*.cpp $(HEADER)
-	g++ -c -O3 $(SRCDIR)/output*.cpp; \
-	mv *.o $(OBJDIR)
-	
-$(TREE_OBJ): $(SRCDIR)/addTrees.cpp $(HEADER)
-	g++ -c -O3 $(SRCDIR)/addTrees.cpp -o $(OBJDIR)/addTrees.o
-	
-$(MAIN_OBJ): $(SRCDIR)/DEM_Interp.cpp $(HEADER)
-	g++ -c -O3 $(SRCDIR)/DEM_Interp.cpp -o $(OBJDIR)/DEM_Interp.o
-	
+# CREATE BINARY
+$(BIN): $(CPP_OBJ)
+	@$(RM) $(BIN)
+	$(CXX) $(CXXLIBPATHS) $(CXXLIBS) $(OBJDIR)/*.o -o $@
+	@echo "\n**** Compiled on: "`date`" ****"
+
+# DETERMINE DEPENDICES
+$(DEP): $(CPP_SRC)
+	@$(RM) $(DEP)
+	@$(CXX) -xc++ $(CXXFLAGS) -MM $^ >> $(DEP)
+	@sed -i 's|.*:|$(OBJDIR)/&|' $(DEP)
+
+-include $(DEP)
+
+# COMPILE - C++
+$(OBJDIR)/%.o: $(SRCDIR)/%.cpp
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+
+# CLEAN PROJECT
 clean:
-	rm -f $(OBJDIR)/*
-	rm -f $(BINDIR)/*
+	$(RM) $(OBJDIR)/*
+	$(RM) $(BINDIR)/*
+	$(RM) .depend
