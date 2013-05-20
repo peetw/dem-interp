@@ -3,9 +3,10 @@ TOP = $(CURDIR)
 SRCDIR = $(TOP)/src
 OBJDIR = $(TOP)/obj
 BINDIR = $(TOP)/bin
+OUTDIR = $(TOP)/out
 
 # Directories to create if not already existant
-MKDIR = $(OBJDIR) $(BINDIR)
+MKDIR = $(OBJDIR) $(BINDIR) $(OUTDIR)
 
 # Binary file
 BIN = $(BINDIR)/DEM_Interp
@@ -18,7 +19,7 @@ CPP_OBJ = $(patsubst %.cpp,%.o,$(subst $(SRCDIR),$(OBJDIR),$(CPP_SRC)))
 DEP = .depend
 
 # Compiler options
-CXXFLAGS = -c -O3
+CXXFLAGS = -c -O3 -Wall
 
 # Libraries
 CXXLIBPATHS =
