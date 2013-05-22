@@ -22,8 +22,8 @@ DEP = .depend
 CXXFLAGS = -c -O3 -Wall
 
 # Libraries
-CXXLIBPATHS =
-CXXLIBS =
+CXXLIBPATHS = -L/usr/local/lib
+CXXLIBS = -lshp
 
 
 # DEFAULT TARGET
@@ -36,7 +36,7 @@ $(MKDIR):
 # CREATE BINARY
 $(BIN): $(CPP_OBJ)
 	@$(RM) $(BIN)
-	$(CXX) $(CXXLIBPATHS) $(CXXLIBS) $(OBJDIR)/*.o -o $@
+	$(CXX) $(OBJDIR)/*.o $(CXXLIBPATHS) $(CXXLIBS) -o $@
 	@echo "\n**** Compiled on: "`date`" ****"
 
 # DETERMINE DEPENDICES

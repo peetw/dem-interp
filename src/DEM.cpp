@@ -1,5 +1,20 @@
 #include "DEM.h"
 
+DEM::DEM(	const unsigned int numCols, const unsigned int numRows,
+			const double xllCorner, const double yllCorner, const float cellSize,
+			const float noData) {
+	// Assign parameters
+	mNumCols = numCols;
+	mNumRows = numRows;
+	mXllCorner = xllCorner;
+	mYllCorner = yllCorner;
+	mCellSize = cellSize;
+	mNoData = noData;
+
+	// Allocate point array
+	mPoints = std::vector< std::vector<Cartesian> >(mNumRows, std::vector<Cartesian>(mNumCols));
+}
+
 void DEM::readDEM(const std::string filename) {
 	// Open file
 	std::ifstream inpFile(filename.c_str());
@@ -48,32 +63,102 @@ void DEM::readDEM(const std::string filename) {
 
 DEM DEM::interp(const GlobalArgs &rGlobalArgs) {
 	// Determine corner points (moving clockwise from lower-left corner)
-	float length = rGlobalArgs.xLength();
-	float width = rGlobalArgs.yWidth();
-	float angle = rGlobalArgs.angle();
+	//float length = rGlobalArgs.xLength();
+	//float width = rGlobalArgs.yLength();
+	//
 
-	float xA = rGlobalArgs.xllCorner();
-	float yA = rGlobalArgs.yllCorner();
+	//float xA = rGlobalArgs.xllCorner();
+	//float yA = rGlobalArgs.yllCorner();
 
-	float xB = xA - width*sin(angle);
-	float yB = yA + width*cos(angle);
+	//float xB = xA - width*sin(angle);
+	//float yB = yA + width*cos(angle);
 
-	float xC = xB + length*cos(angle);
-	float yC = yB + length*sin(angle);
+	//float xC = xB + length*cos(angle);
+	//float yC = yB + length*sin(angle);
 
-	float xD = xA + length*cos(angle);
-	float yD = yA + length*sin(angle);
+	//float xD = xA + length*cos(angle);
+	//float yD = yA + length*sin(angle);
 
-	DEM interp;
+	// Calculate new DEM params
+	const float noData = this->mNoData;
+	const float angRad = rGlobalArgs.angle() * PI/180.0;
+	const float cellSize = rGlobalArgs.res();
+	const double xllCorner = rGlobalArgs.xllCorner();
+	const double yllCorner = rGlobalArgs.yllCorner();
+	const unsigned int numCols = rGlobalArgs.xLength() / cellSize;
+	const unsigned int numRows = rGlobalArgs.yLength() / cellSize;
 
+	// Initialise new DEM
+	DEM interp(numCols, numRows, xllCorner, yllCorner, cellSize, noData);
+
+	//
+	for (unsigned int i = 0; i < numRows; i++) {
+
+		for (unsigned int j = 0; j < numCols; j++) {
+			// Calculate current position
+			double xPos = xllCorner + i*cellSize*cos(PI/2.0+angRad) + j*cellSize*cos(angRad);
+			double yPos = yllCorner + i*cellSize*sin(PI/2.0-angRad) + j*cellSize*sin(angRad);
+
+			double elev = 0;
+
+			// Store point in vector
+			interp.mPoints[i][j].x = xPos;
+			interp.mPoints[i][j].y = yPos;
+			interp.mPoints[i][j].z = elev;
+		}
+	}
+
+	// Return new DEM
 	return interp;
+}
+
+Vertices DEM::getVertices(const unsigned int nVertices) {
+	// Initialise vertice container with DEM lower-left corner
+	Vertices vertices(nVertices);
+	vertices.x[0] = mXllCorner;
+	vertices.y[0] = mYllCorner;
+
+	// Initialise min / max positions
+	double xMin = mXllCorner;
+	double xMax = mXllCorner;
+	double yMax = mYllCorner;
+
+	for (unsigned int i = 0; i < mNumRows; i++) {
+		for (unsigned int j = 0; j < mNumCols; j++) {
+			// Get current position
+			double xPos = mPoints[i][j].x;
+			double yPos = mPoints[i][j].y;
+
+			// Determine corners
+			if (xPos < xMin) {
+				xMin = xPos;
+				vertices.x[1] = xPos;
+				vertices.y[1] = yPos;
+			}
+			if (yPos > yMax) {
+				yMax = yPos;
+				vertices.x[2] = xPos;
+				vertices.y[2] = yPos;
+			}
+			if (xPos > xMax) {
+				xMax = xPos;
+				vertices.x[3] = xPos;
+				vertices.y[3] = yPos;
+			}
+		}
+	}
+
+	// Close the polygon and return
+	vertices.x[4] = mXllCorner;
+	vertices.y[4] = mYllCorner;
+	return vertices;
 }
 
 std::string DEM::summary() const {
 	// Ouput DEM stats
 	std::stringstream ss;
 	ss	<< "ncols\t\t" << mNumCols
-		<< "\nnrows\t\t" << mNumCols
+		<< "\nnrows\t\t" << mNumRows
 		<< "\nxllcorner\t" << mXllCorner
 		<< "\nyllcorner\t" << mYllCorner
 		<< "\ncellsize\t" << mCellSize
@@ -90,6 +175,7 @@ void DEM::outputCsv(std::string filename) {
 
 	// Write header
 	outFile << "\"X\",\"Y\",\"Z\"\n";
+	outFile.precision(8);
 
 	// Output elevations
 	for (unsigned int i = 0; i < mNumRows; i++) {
@@ -109,7 +195,7 @@ void DEM::outputDivast(std::string filename) {
 	// Output elevations
 }
 
-void DEM::outputEsri(std::string filename) {
+void DEM::outputEsriGrid(std::string filename) {
 	// Open output file
 	filename = "out/" + filename + ".asc";
 	std::ofstream outFile(filename.c_str());
@@ -125,4 +211,33 @@ void DEM::outputEsri(std::string filename) {
 		}
 		outFile << "\n";
 	}
+}
+
+void DEM::outputEsriShape(std::string filename) {
+	// Open output shapefile
+	filename = "out/" + filename + "_Extent";
+	SHPHandle hSHP = SHPCreate(filename.c_str(), SHPT_POLYGON);
+
+	// Create shapefile object from DEM vertices
+	const unsigned int nVertices = 5;
+	const Vertices vertices = this->getVertices(nVertices);
+    SHPObject *pSHPObj = SHPCreateSimpleObject(SHPT_POLYGON, nVertices, vertices.x, vertices.y, NULL);
+
+	// Write shapefile object to file and clean up
+	SHPWriteObject(hSHP, -1, pSHPObj);
+	SHPDestroyObject(pSHPObj);
+	SHPClose(hSHP);
+
+	// Open output xbase file
+	filename = filename + ".dbf";
+	DBFHandle hDBF = DBFCreate(filename.c_str());
+
+	// Add fields to xbase file
+	const unsigned int fieldWidth = 10;
+	const unsigned int fieldDecimals = 0;
+	DBFAddField(hDBF, "id", FTInteger, fieldWidth, fieldDecimals);
+
+	// Write NULL and clean up
+	DBFWriteNULLAttribute(hDBF, 0, 0);
+	DBFClose(hDBF);
 }

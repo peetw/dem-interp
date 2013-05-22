@@ -10,9 +10,9 @@ void GlobalArgs::displayHelp(char *argv[])
 				<< "  -x, --x-ll=\n\tLower-left corner of new DEM\n"
 				<< "  -y, --y-ll=\n\tLower-left corner of new DEM\n"
 				<< "  -l, --x-length=\n\tLength of new DEM in m\n"
-				<< "  -w, --y-width=\n\tWidth of new DEM in m\n"
+				<< "  -w, --y-length=\n\tWidth of new DEM in m\n"
 				<< "  -a, --angle=\n\tRotation angle of new DEM\n"
-				<< "  -d, --density=\n\tDensity of new DEM in m\n"
+				<< "  -r, --resolution=\n\tGrid size of new DEM in m\n"
 				<< "  -p, --power=\n\tPower to use in IDW interpolation\n"
 				<< "  -h, --help\n\tDisplay this message\n\n\n";
 	exit(EXIT_SUCCESS);
@@ -27,9 +27,9 @@ void GlobalArgs::setGlobalArgs(const int argc, char *argv[]) {
 		{"x-ll",     required_argument, NULL, 'x'},
 		{"y-ll",     required_argument, NULL, 'y'},
 		{"x-length", required_argument, NULL, 'l'},
-		{"y-width",  required_argument, NULL, 'w'},
+		{"y-length", required_argument, NULL, 'w'},
 		{"angle",    required_argument, NULL, 'a'},
-		{"density",  required_argument, NULL, 'd'},
+		{"res",      required_argument, NULL, 'r'},
 		{"power",    required_argument, NULL, 'p'},
 		{0,0,0,0},
 	};
@@ -37,7 +37,7 @@ void GlobalArgs::setGlobalArgs(const int argc, char *argv[]) {
 	// Control params
 	int opt = 0;
 	int long_index = 0;
-	const char *p_opt_string = "i:o:x:y:l:w:a:d:p:h?";
+	const char *p_opt_string = "i:o:x:y:l:w:a:r:p:h?";
 
 	// Process the arguments with getopt_long(), then populate globalArgs
 	opt = getopt_long( argc, argv, p_opt_string, longOpts, &long_index );
@@ -59,13 +59,13 @@ void GlobalArgs::setGlobalArgs(const int argc, char *argv[]) {
 				mXLength = atof(optarg);
 				break;
 			case 'w':
-				mYWidth = atof(optarg);
+				mYLength = atof(optarg);
 				break;
 			case 'a':
 				mAngle = atof(optarg);
 				break;
-			case 'd':
-				mDensity = atof(optarg);
+			case 'r':
+				mRes = atof(optarg);
 				break;
 			case 'p':
 				mPower = atof(optarg);
@@ -81,7 +81,7 @@ void GlobalArgs::setGlobalArgs(const int argc, char *argv[]) {
 	// Check that all required arguments have been supplied
 	bool args_bad = false;
 
-	if (mXLength == 0.0f || mYWidth == 0.0f || mDensity == 0.0f || mPower == 0.0f)
+	if (mXLength == 0.0 || mYLength == 0.0 || mRes == 0.0f || mPower == 0.0f)
 		args_bad = true;
 
 	if (args_bad)
@@ -93,11 +93,10 @@ std::string GlobalArgs::summary() const {
 	std::stringstream ss;
 	ss	<< "xllcorner\t" << mXllCorner
 		<< "\nyllcorner\t" << mYllCorner
-		<< "\nlength\t\t" << mXLength << " m"
-		<< "\nwidth\t\t" << mYWidth << " m"
 		<< "\nangle\t\t" << mAngle << " deg"
-		<< "\ndensity\t\t" << mDensity
-		<< "\nnumpoints\t" << (mXLength*mYWidth)/(mDensity*mDensity) << "\n";
+		<< "\nlength\t\t" << mXLength << " m"
+		<< "\nwidth\t\t" << mYLength << " m"
+		<< "\nresolution\t" << mRes << " m\n";
 
 	std::string summary = ss.str();
 	return summary;

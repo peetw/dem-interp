@@ -8,27 +8,29 @@
 #include <sstream>
 #include <cstdlib>
 
+#define PI 3.14159265
+
 class GlobalArgs {
 	std::string mInputFile;
 	std::string mOutputFile;
-	float mXllCorner;
-	float mYllCorner;
-	float mXLength;
-	float mYWidth;
+	double mXllCorner;
+	double mYllCorner;
+	double mXLength;
+	double mYLength;
 	float mAngle;
-	float mDensity;
+	float mRes;
 	float mPower;
 public:
 	// Constructors
 	GlobalArgs() :
 		mInputFile("/home/peet/Documents/Data/Wigborough/Data/WB_DTM.asc"),
 		mOutputFile("WB_DTM_Interp"),
-		mXllCorner(0.0f),
-		mYllCorner(0.0f),
-		mXLength(0.0f),
-		mYWidth(0.0f),
+		mXllCorner(0.0),
+		mYllCorner(0.0),
+		mXLength(0.0),
+		mYLength(0.0),
 		mAngle(0.0f),
-		mDensity(0.0f),
+		mRes(0.0f),
 		mPower(0.0f) {
 	}
 
@@ -38,12 +40,12 @@ public:
 	// Accessors
 	std::string inputFile() const {return mInputFile;}
 	std::string outputFile() const {return mOutputFile;}
-	float xllCorner() const {return mXllCorner;}
-	float yllCorner() const {return mYllCorner;}
-	float xLength() const {return mXLength;}
-	float yWidth() const {return mYWidth;}
+	double xllCorner() const {return mXllCorner;}
+	double yllCorner() const {return mYllCorner;}
+	double xLength() const {return mXLength;}
+	double yLength() const {return mYLength;}
 	float angle() const {return mAngle;}
-	float density() const {return mDensity;}
+	float res() const {return mRes;}
 	float power() const {return mPower;}
 
 	// Operations

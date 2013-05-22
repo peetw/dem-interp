@@ -10,20 +10,37 @@
 #include <cmath>
 
 #include "GlobalArgs.h"
+#include "shapefil.h"
 
 // 3d array of cartesian vectors, i.e. x, y, z points
 struct Cartesian {
-	float x;
-	float y;
-	float z;
+	double x;
+	double y;
+	double z;
 	Cartesian() : x(0.0), y(0.0), z(0.0) {}
+};
+
+struct Vertices {
+	double *x;
+	double *y;
+	double *z;
+	Vertices(const unsigned int nVertices) {
+		x = (double *) malloc(sizeof(double) * nVertices);
+		y = (double *) malloc(sizeof(double) * nVertices);
+		z = (double *) malloc(sizeof(double) * nVertices);
+	}
+	~Vertices() {
+		free(x);
+		free(y);
+		free(z);
+	}
 };
 
 class DEM {
 	unsigned int mNumCols;
 	unsigned int mNumRows;
-	float mXllCorner;
-	float mYllCorner;
+	double mXllCorner;
+	double mYllCorner;
 	float mCellSize;
 	float mNoData;
 	std::vector< std::vector<Cartesian> > mPoints;
@@ -42,6 +59,8 @@ public:
 		this->readDEM(filename);
 	}
 
+	DEM(const unsigned int, const unsigned int, const double, const double, const float, const float);
+
 	// Mutators
 	void readDEM(const std::string);
 
@@ -49,10 +68,12 @@ public:
 
 	// Operations
 	DEM interp(const GlobalArgs&);
+	Vertices getVertices(const unsigned int);
 	std::string summary() const;
 	void outputCsv(std::string);
 	void outputDivast(std::string);
-	void outputEsri(std::string);
+	void outputEsriGrid(std::string);
+	void outputEsriShape(std::string);
 };
 
 #endif /* DEM_H_ */
