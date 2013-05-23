@@ -8,8 +8,6 @@
 #include <sstream>
 #include <cstdlib>
 
-#define PI 3.14159265
-
 class GlobalArgs {
 	std::string mInputFile;
 	std::string mOutputFile;
