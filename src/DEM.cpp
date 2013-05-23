@@ -10,9 +10,6 @@ DEM::DEM(	const unsigned int numCols, const unsigned int numRows,
 	mYllCorner = yllCorner;
 	mCellSize = cellSize;
 	mNoData = noData;
-
-	// Allocate point array
-	mPoints = std::vector< std::vector<Cartesian> >(mNumRows, std::vector<Cartesian>(mNumCols));
 }
 
 void DEM::readDEM(const std::string filename) {
@@ -41,9 +38,6 @@ void DEM::readDEM(const std::string filename) {
 		exit(EXIT_FAILURE);
 	}
 
-	// Allocate point array
-	mPoints = std::vector< std::vector<Cartesian> >(mNumRows, std::vector<Cartesian>(mNumCols));
-
 	// Read elevations
 	for (unsigned int i = 0; i < mNumRows; i++) {
 		// Get line
@@ -54,11 +48,41 @@ void DEM::readDEM(const std::string filename) {
 		// Read in values from line
 		for (unsigned int j = 0; j < mNumCols; j++) {
 			// Store point in vector
-			mPoints[i][j].x = mXllCorner + j*mCellSize;
-			mPoints[i][j].y = mYllCorner + (mNumRows-1-i)*mCellSize;
-			iss >> mPoints[i][j].z;
+			Point3d point;
+			point.x = mXllCorner + j*mCellSize;
+			point.y = mYllCorner + (mNumRows-1-i)*mCellSize;
+			iss >> point.z;
+			mPoints.push_back(point);
 		}
 	}
+}
+
+bool compareAscXYZ(const Point3d &lhs, const Point3d &rhs) {
+	if (lhs.x != rhs.x)
+		return lhs.x < rhs.x;
+
+	if (lhs.y != rhs.y)
+		return lhs.y < rhs.y;
+
+	return lhs.z < rhs.z;
+}
+
+bool compareDescXYZ(const Point3d &lhs, const Point3d &rhs) {
+	if (lhs.x != rhs.x)
+		return lhs.x > rhs.x;
+
+	if (lhs.y != rhs.y)
+		return lhs.y > rhs.y;
+
+	return lhs.z > rhs.z;
+}
+
+void DEM::sortAscByXYZ() {
+	std::sort(mPoints.begin(), mPoints.end(), compareAscXYZ);
+}
+
+void DEM::sortDescByXYZ() {
+	std::sort(mPoints.begin(), mPoints.end(), compareDescXYZ);
 }
 
 DEM DEM::interp(const GlobalArgs &rGlobalArgs) {
@@ -76,40 +100,38 @@ DEM DEM::interp(const GlobalArgs &rGlobalArgs) {
 
 	// Loop over each point and interpolate elevation
 	for (unsigned int i = 0; i < numRows; i++) {
-
 		for (unsigned int j = 0; j < numCols; j++) {
 			// Calculate current position
 			const double xPos = xllCorner + i*cellSize*cos(PI/2.+angRad) + j*cellSize*cos(angRad);
 			const double yPos = yllCorner + i*cellSize*sin(PI/2.-angRad) + j*cellSize*sin(angRad);
 
 			// Initialise IDW variables
-			double weightTotal = 0.;
-			double weight = 0.;
+			//double weightTotal = 0.;
+			//double weight = 0.;
 			double elev = 0.;
 
-			// Loop over search area
-			for (unsigned int iSearch = 0; iSearch < this->mNumRows; iSearch++) {
-				for (unsigned int jSearch = 0; jSearch < this->mNumCols; jSearch++) {
-					// Get known point position and distance
-					const double xPosTmp = this->mPoints[iSearch][jSearch].x;
-					const double yPosTmp = this->mPoints[iSearch][jSearch].y;
-					const double elevTmp = this->mPoints[iSearch][jSearch].z;
-					const double distance = sqrt(pow((xPos-xPosTmp),2.) + pow((yPos-yPosTmp),2.));
+			//// Loop over search area
+			//for (unsigned int iSearch = 0; iSearch < this->mNumRows; iSearch++) {
+				//for (unsigned int jSearch = 0; jSearch < this->mNumCols; jSearch++) {
+					//// Get known point position and distance
+					//const double xPosTmp = this->mPoints[iSearch][jSearch].x;
+					//const double yPosTmp = this->mPoints[iSearch][jSearch].y;
+					//const double elevTmp = this->mPoints[iSearch][jSearch].z;
+					//const double distance = sqrt(pow((xPos-xPosTmp),2.) + pow((yPos-yPosTmp),2.));
 
-					// Update weights and elevation
-					weight = 1. / pow(distance,rGlobalArgs.power());
-					weightTotal += weight;
-					elev += weight * elevTmp;
-				}
-			}
+					//// Update weights and elevation
+					//weight = 1. / pow(distance,rGlobalArgs.power());
+					//weightTotal += weight;
+					//elev += weight * elevTmp;
+				//}
+			//}
 
-			// Calculate final elevation
-			elev /= weightTotal;
+			//// Calculate final elevation
+			//elev /= weightTotal;
 
 			// Store point in vector
-			interp.mPoints[i][j].x = xPos;
-			interp.mPoints[i][j].y = yPos;
-			interp.mPoints[i][j].z = elev;
+			Point3d point(xPos, yPos, elev);
+			interp.mPoints.push_back(point);
 		}
 	}
 
@@ -117,8 +139,8 @@ DEM DEM::interp(const GlobalArgs &rGlobalArgs) {
 	return interp;
 }
 
-Vertices DEM::getVertices(const unsigned int nVertices) {
-	// Initialise vertice container with DEM lower-left corner
+Vertices DEM::getVertices(const unsigned int nVertices) const {
+	// Initialise vertices container with DEM lower-left corner
 	Vertices vertices(nVertices);
 	vertices.x[0] = mXllCorner;
 	vertices.y[0] = mYllCorner;
@@ -128,28 +150,26 @@ Vertices DEM::getVertices(const unsigned int nVertices) {
 	double xMax = mXllCorner;
 	double yMax = mYllCorner;
 
-	for (unsigned int i = 0; i < mNumRows; i++) {
-		for (unsigned int j = 0; j < mNumCols; j++) {
-			// Get current position
-			double xPos = mPoints[i][j].x;
-			double yPos = mPoints[i][j].y;
+	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
+		// Get current position
+		double xPos = it->x;
+		double yPos = it->y;
 
-			// Determine corners
-			if (xPos < xMin) {
-				xMin = xPos;
-				vertices.x[1] = xPos;
-				vertices.y[1] = yPos;
-			}
-			if (yPos > yMax) {
-				yMax = yPos;
-				vertices.x[2] = xPos;
-				vertices.y[2] = yPos;
-			}
-			if (xPos > xMax) {
-				xMax = xPos;
-				vertices.x[3] = xPos;
-				vertices.y[3] = yPos;
-			}
+		// Determine corners
+		if (xPos < xMin) {
+			xMin = xPos;
+			vertices.x[1] = xPos;
+			vertices.y[1] = yPos;
+		}
+		if (yPos > yMax) {
+			yMax = yPos;
+			vertices.x[2] = xPos;
+			vertices.y[2] = yPos;
+		}
+		if (xPos > xMax) {
+			xMax = xPos;
+			vertices.x[3] = xPos;
+			vertices.y[3] = yPos;
 		}
 	}
 
@@ -180,15 +200,14 @@ void DEM::outputCsv(std::string filename) {
 
 	// Write header
 	outFile << "\"X\",\"Y\",\"Z\"\n";
-	outFile.precision(8);
+	outFile.setf(std::ios::fixed,std::ios::floatfield);
+	outFile.precision(2);
 
 	// Output elevations
-	for (unsigned int i = 0; i < mNumRows; i++) {
-		for (unsigned int j = 0; j < mNumCols; j++) {
-			outFile	<< mPoints[i][j].x << ","
-					<< mPoints[i][j].y << ","
-					<< mPoints[i][j].z << "\n";
-		}
+	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
+		outFile	<< it->x << ","
+				<< it->y << ","
+				<< it->z << "\n";
 	}
 }
 
@@ -209,12 +228,17 @@ void DEM::outputEsriGrid(std::string filename) {
 	outFile << this->summary();
 
 	// Output elevations
-	for (unsigned int i = 0; i < mNumRows; i++) {
-		for (unsigned int j = 0; j < mNumCols; j++) {
-			outFile.width(5);
-			outFile << std::left << mPoints[i][j].z << "\t";
+	unsigned int col = 0;
+	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
+		outFile.width(5);
+		outFile << std::left << it->z << "\t";
+		col++;
+
+		// Start new row
+		if (col == mNumCols) {
+			outFile << "\n";
+			col = 0;
 		}
-		outFile << "\n";
 	}
 }
 

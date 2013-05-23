@@ -19,7 +19,7 @@ CPP_OBJ = $(patsubst %.cpp,%.o,$(subst $(SRCDIR),$(OBJDIR),$(CPP_SRC)))
 DEP = .depend
 
 # Compiler options
-CXXFLAGS = -c -O3 -Wall
+CXXFLAGS = -c -O3 -Wall -std=c++11
 
 # Libraries
 CXXLIBPATHS = -L/usr/local/lib

@@ -15,7 +15,7 @@ void GlobalArgs::displayHelp(char *argv[])
 				<< "  -r, --resolution=\n\tGrid size of new DEM in m\n"
 				<< "  -p, --power=\n\tPower to use in IDW interpolation\n"
 				<< "  -h, --help\n\tDisplay this message\n\n\n";
-	exit(EXIT_SUCCESS);
+	exit(EXIT_FAILURE);
 }
 
 void GlobalArgs::setGlobalArgs(const int argc, char *argv[]) {

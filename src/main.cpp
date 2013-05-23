@@ -22,6 +22,10 @@ int main(int argc, char *argv[]) {
 	// Display new DEM statistics
 	std::cout << "New DEM statistics:\n" << interp.summary();
 
+	// Sort new DEM
+	std::cout << "\nSorting new DEM by XYZ (ascending)\n";
+	interp.sortAscByXYZ();
+
 	// Output interpolated DEM to csv file
 	std::cout << "\nOutputting interpolated DEM points to:\nout/" << global_args.outputFile() << ".csv\n";
 	interp.outputCsv(global_args.outputFile());

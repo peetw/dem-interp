@@ -7,17 +7,21 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <algorithm>
 #include <cmath>
 
 #include "GlobalArgs.h"
 #include "shapefil.h"
 
-// 3d array of cartesian vectors, i.e. x, y, z points
-struct Cartesian {
+// Cartesian vectors, i.e. x, y, z points
+struct Point3d {
 	double x;
 	double y;
 	double z;
-	Cartesian() : x(0.), y(0.), z(0.) {}
+	Point3d() : x(0.), y(0.), z(0.) {}
+	Point3d(const double a, const double b, const double c) {x = a; y = b; z = c;}
+	bool compareAscXYZ(const Point3d&, const Point3d&);
+	bool compareDescXYZ(const Point3d&, const Point3d&);
 };
 
 struct Vertices {
@@ -43,7 +47,7 @@ class DEM {
 	double mYllCorner;
 	float mCellSize;
 	float mNoData;
-	std::vector< std::vector<Cartesian> > mPoints;
+	std::vector<Point3d> mPoints;
 public:
 	// Constructors
 	DEM() :
@@ -63,13 +67,15 @@ public:
 
 	// Mutators
 	void readDEM(const std::string);
+	void sortAscByXYZ();
+	void sortDescByXYZ();
 
 	// Accessors
 
 	// Operations
-	DEM interp(const GlobalArgs&);
-	Vertices getVertices(const unsigned int);
 	std::string summary() const;
+	Vertices getVertices(const unsigned int) const;
+	DEM interp(const GlobalArgs&);
 	void outputCsv(std::string);
 	void outputDivast(std::string);
 	void outputEsriGrid(std::string);
