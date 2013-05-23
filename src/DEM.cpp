@@ -62,26 +62,9 @@ void DEM::readDEM(const std::string filename) {
 }
 
 DEM DEM::interp(const GlobalArgs &rGlobalArgs) {
-	// Determine corner points (moving clockwise from lower-left corner)
-	//float length = rGlobalArgs.xLength();
-	//float width = rGlobalArgs.yLength();
-	//
-
-	//float xA = rGlobalArgs.xllCorner();
-	//float yA = rGlobalArgs.yllCorner();
-
-	//float xB = xA - width*sin(angle);
-	//float yB = yA + width*cos(angle);
-
-	//float xC = xB + length*cos(angle);
-	//float yC = yB + length*sin(angle);
-
-	//float xD = xA + length*cos(angle);
-	//float yD = yA + length*sin(angle);
-
 	// Calculate new DEM params
 	const float noData = this->mNoData;
-	const float angRad = rGlobalArgs.angle() * PI/180.0;
+	const float angRad = rGlobalArgs.angle() * PI/180.;
 	const float cellSize = rGlobalArgs.res();
 	const double xllCorner = rGlobalArgs.xllCorner();
 	const double yllCorner = rGlobalArgs.yllCorner();
@@ -91,15 +74,37 @@ DEM DEM::interp(const GlobalArgs &rGlobalArgs) {
 	// Initialise new DEM
 	DEM interp(numCols, numRows, xllCorner, yllCorner, cellSize, noData);
 
-	//
+	// Loop over each point and interpolate elevation
 	for (unsigned int i = 0; i < numRows; i++) {
 
 		for (unsigned int j = 0; j < numCols; j++) {
 			// Calculate current position
-			double xPos = xllCorner + i*cellSize*cos(PI/2.0+angRad) + j*cellSize*cos(angRad);
-			double yPos = yllCorner + i*cellSize*sin(PI/2.0-angRad) + j*cellSize*sin(angRad);
+			const double xPos = xllCorner + i*cellSize*cos(PI/2.+angRad) + j*cellSize*cos(angRad);
+			const double yPos = yllCorner + i*cellSize*sin(PI/2.-angRad) + j*cellSize*sin(angRad);
 
-			double elev = 0;
+			// Initialise IDW variables
+			double weightTotal = 0.;
+			double weight = 0.;
+			double elev = 0.;
+
+			// Loop over search area
+			for (unsigned int iSearch = 0; iSearch < this->mNumRows; iSearch++) {
+				for (unsigned int jSearch = 0; jSearch < this->mNumCols; jSearch++) {
+					// Get known point position and distance
+					const double xPosTmp = this->mPoints[iSearch][jSearch].x;
+					const double yPosTmp = this->mPoints[iSearch][jSearch].y;
+					const double elevTmp = this->mPoints[iSearch][jSearch].z;
+					const double distance = sqrt(pow((xPos-xPosTmp),2.) + pow((yPos-yPosTmp),2.));
+
+					// Update weights and elevation
+					weight = 1. / pow(distance,rGlobalArgs.power());
+					weightTotal += weight;
+					elev += weight * elevTmp;
+				}
+			}
+
+			// Calculate final elevation
+			elev /= weightTotal;
 
 			// Store point in vector
 			interp.mPoints[i][j].x = xPos;

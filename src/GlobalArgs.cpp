@@ -81,7 +81,7 @@ void GlobalArgs::setGlobalArgs(const int argc, char *argv[]) {
 	// Check that all required arguments have been supplied
 	bool args_bad = false;
 
-	if (mXLength == 0.0 || mYLength == 0.0 || mRes == 0.0f || mPower == 0.0f)
+	if (mXLength == 0. || mYLength == 0. || mRes == 0.f || mPower == 0.f)
 		args_bad = true;
 
 	if (args_bad)

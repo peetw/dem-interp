@@ -17,7 +17,7 @@ struct Cartesian {
 	double x;
 	double y;
 	double z;
-	Cartesian() : x(0.0), y(0.0), z(0.0) {}
+	Cartesian() : x(0.), y(0.), z(0.) {}
 };
 
 struct Vertices {
@@ -51,8 +51,8 @@ public:
 		mNumRows(0),
 		mXllCorner(0),
 		mYllCorner(0),
-		mCellSize(0.0f),
-		mNoData(0.0f) {
+		mCellSize(0.f),
+		mNoData(0.f) {
 	}
 
 	DEM(const std::string filename) {

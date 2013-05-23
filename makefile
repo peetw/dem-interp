@@ -56,4 +56,4 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 clean:
 	$(RM) $(OBJDIR)/*
 	$(RM) $(BINDIR)/*
-	$(RM) .depend
+	$(RM) $(DEP)

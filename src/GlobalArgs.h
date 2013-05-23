@@ -25,13 +25,13 @@ public:
 	GlobalArgs() :
 		mInputFile("/home/peet/Documents/Data/Wigborough/Data/WB_DTM.asc"),
 		mOutputFile("WB_DTM_Interp"),
-		mXllCorner(0.0),
-		mYllCorner(0.0),
-		mXLength(0.0),
-		mYLength(0.0),
-		mAngle(0.0f),
-		mRes(0.0f),
-		mPower(0.0f) {
+		mXllCorner(0.),
+		mYllCorner(0.),
+		mXLength(0.),
+		mYLength(0.),
+		mAngle(0.f),
+		mRes(0.f),
+		mPower(0.f) {
 	}
 
 	// Mutators
