@@ -1,18 +1,25 @@
 #include "DEM.h"
 
-DEM::DEM(	const unsigned int numCols, const unsigned int numRows,
-			const double xllCorner, const double yllCorner, const float cellSize,
-			const float noData) {
-	// Assign parameters
-	mNumCols = numCols;
-	mNumRows = numRows;
-	mXllCorner = xllCorner;
-	mYllCorner = yllCorner;
-	mCellSize = cellSize;
-	mNoData = noData;
+// Constructors
+ DEM::DEM(const std::string filename) {
+	// Check file type
+	std::string ext = this->getFileExt(filename);
+
+	// Read in DEM from file
+	if (ext == "asc") {
+		this->readDemEsri(filename);
+	} else if (ext == "csv") {
+		this->readDemCsv(filename);
+	} else {
+		std::cout	<< "\nFiletype not supported. Please specify either:\n"
+					<< "ESRI grid *.asc file\n"
+					<< "XYZ *.csv file\n";
+		exit(EXIT_FAILURE);
+	}
 }
 
-void DEM::readDEM(const std::string filename) {
+// Mutators
+void DEM::readDemEsri(const std::string filename) {
 	// Open file
 	std::ifstream inpFile(filename.c_str());
 
@@ -43,6 +50,9 @@ void DEM::readDEM(const std::string filename) {
 	mYLength = mNumRows * mCellSize;
 	mAngle = 90.f;
 
+	// Find DEM vertices
+	this->setVertices();
+
 	// Read elevations
 	for (unsigned int i = 0; i < mNumRows; ++i) {
 		// Get line
@@ -62,12 +72,90 @@ void DEM::readDEM(const std::string filename) {
 	}
 }
 
+void DEM::readDemCsv(const std::string filename) {
+	// Open file
+	std::ifstream inpFile(filename.c_str());
+
+	// Check file
+	if (!inpFile.is_open()) {
+		std::cout << "\nUnable to open input file " << filename << "\n";
+		exit(EXIT_FAILURE);
+	}
+
+	// Read header
+	std::string line;
+	getline(inpFile, line);
+
+	// Read each line and assign data
+	while (getline(inpFile, line)) {
+		std::istringstream iss(line);
+		std::string cell;
+		Point3d point;
+		getline(iss, cell, ',');
+		point.x = strtod(cell.c_str(), NULL);
+		getline(iss, cell, ',');
+		point.y = strtod(cell.c_str(), NULL);
+		getline(iss, cell, ',');
+		point.z = strtod(cell.c_str(), NULL);
+	}
+
+	// Find DEM vertices
+	this->setVertices();
+}
+
+void DEM::setVertices() {
+	// Initialise vertices container with DEM lower-left corner
+	std::vector<Point3d> vertices;
+	Point3d point;
+	point.x = mXllCorner;
+	point.y = mYllCorner;
+	vertices.push_back(point);
+
+	// Convert angle to radians
+	const float angRad = mAngle * M_PI/180.f;
+
+	// Determine remaining vertices, moving clockwise
+	point.x = mXllCorner + mYLength*cos(M_PI/2.f + angRad);
+	point.y = mYllCorner + mYLength*sin(M_PI/2.f - angRad);
+	vertices.push_back(point);
+
+	point.x = mXllCorner + mXLength*cos(angRad) + mYLength*cos(M_PI/2.f + angRad);
+	point.y = mYllCorner + mXLength*sin(angRad) + mYLength*sin(M_PI/2.f - angRad);
+	vertices.push_back(point);
+
+	point.x = mXllCorner + mXLength*cos(angRad);
+	point.y = mYllCorner + mXLength*sin(angRad);
+	vertices.push_back(point);
+
+	// Close the polygon and return
+	point.x = mXllCorner;
+	point.y = mYllCorner;
+	vertices.push_back(point);
+	mVertices = vertices;
+}
+
 void DEM::sortAscByXYZ() {
-	std::sort(mPoints.begin(), mPoints.end(), Point3d::compareAscXYZ);
+	std::sort(mPoints.begin(), mPoints.end(), Point3d::compareAsc);
 }
 
 void DEM::sortDescByXYZ() {
-	std::sort(mPoints.begin(), mPoints.end(), Point3d::compareDescXYZ);
+	std::sort(mPoints.begin(), mPoints.end(), Point3d::compareDesc);
+}
+
+void DEM::expandVertices(const double bufferDist, const float angle) {
+	// Actual distance to move and convert angle to radians
+	const double dist = sqrt(2. * pow(bufferDist, 2.));
+	const float angRad = (angle + 45.f) * M_PI/180.f;
+
+	// Loop through each vertice and add buffer
+	for (unsigned int i = 0; i < 4; ++i) {
+		mVertices[i].x += dist*cos(angRad + (2-i)*M_PI/2.f);
+		mVertices[i].y += dist*sin(angRad + (2-i)*M_PI/2.f);
+	}
+
+	// Close shape
+	mVertices[4].x = mVertices[0].x;
+	mVertices[4].y = mVertices[0].y;
 }
 
 void DEM::interp(const GlobalArgs &rGlobalArgs) {
@@ -80,6 +168,9 @@ void DEM::interp(const GlobalArgs &rGlobalArgs) {
 	mNumCols = mXLength / mCellSize;
 	mNumRows = mYLength / mCellSize;
 	mAngle = rGlobalArgs.angle();
+
+	// Update vertices
+	this->setVertices();
 
 	// Convert angle to radians and intialise new DEM
 	const float angRad = mAngle * M_PI/180.f;
@@ -126,71 +217,9 @@ void DEM::interp(const GlobalArgs &rGlobalArgs) {
 	mPoints = points;
 }
 
-void DEM::test() {
-	alglib::rbfmodel model;
-	alglib::rbfcreate(2, 1, model);
-	alglib::real_2d_array xy = "[[-1,0,2],[1,0,3]]";
-	alglib::rbfsetpoints(model, xy);
-	//alglib::rbfsetalgoqnn(model);
-	alglib::rbfsetalgomultilayer(model, 5.0, 6, 1.0e-3);
-	alglib::rbfreport report;
-	alglib::rbfbuildmodel(model, report);
-	double v = rbfcalc2(model, 0.0, 0.0);
-    printf("%.2f\n", double(v));
-}
 
-Vertices DEM::getVertices() const {
-	// Initialise vertices container with DEM lower-left corner
-	Vertices vertices(5);
-	vertices.x[0] = mXllCorner;
-	vertices.y[0] = mYllCorner;
-
-	// Convert angle to radians
-	const float angRad = mAngle * M_PI/180.f;
-
-	// Determine remaining vertices, moving clockwise
-	vertices.x[1] = mXllCorner + mYLength*cos(M_PI/2.f+angRad);
-	vertices.y[1] = mYllCorner + mYLength*sin(M_PI/2.f-angRad);
-
-	vertices.x[2] = mXllCorner + mYLength*cos(M_PI/2.f+angRad) + mXLength*cos(angRad);
-	vertices.y[2] = mYllCorner + mYLength*sin(M_PI/2.f-angRad) + mXLength*sin(angRad);
-
-	vertices.x[3] = mXllCorner + mXLength*cos(angRad);
-	vertices.y[3] = mYllCorner + mXLength*sin(angRad);
-
-	// Close the polygon and return
-	vertices.x[4] = mXllCorner;
-	vertices.y[4] = mYllCorner;
-	return vertices;
-}
-
-bool pointInPoly(const Vertices &rVertices, const Point3d &rPoint) {
-	bool inPoly = false;
-
-	return inPoly;
-}
-
-std::vector<Point3d> DEM::getSearchArea(const unsigned int nBufferCells) {
-	// Get current DEM vertices
-	Vertices vertices = this->getVertices();
-
-	// Expand vertices to include buffer room
-	const double bufferDist = nBufferCells * mCellSize;
-	vertices.expand(bufferDist, mAngle);
-
-	// Loop through original DEM and select only those points within buffered area
-	std::vector<Point3d> searchArea;
-	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
-		if (pointInPoly(vertices, *it)) {
-			searchArea.push_back(*it);
-		}
-	}
-
-	return searchArea;
-}
-
-
-std::string DEM::summary() const {
+// Accessors
+const std::string DEM::getSummary() const {
 	// Ouput DEM stats
 	std::stringstream ss;
 	ss	<< "ncols\t\t" << mNumCols
@@ -204,7 +233,46 @@ std::string DEM::summary() const {
 	return stats;
 }
 
-void DEM::outputCsv(std::string filename) {
+const std::string DEM::getFileExt(const std::string filename) const {
+    if (filename.find_last_of(".") != std::string::npos)
+        return filename.substr(filename.find_last_of(".") + 1);
+    return "";
+}
+
+void DEM::test() const {
+	alglib::rbfmodel model;
+	alglib::rbfcreate(2, 1, model);
+	alglib::real_2d_array xy = "[[-1,0,2],[1,0,3]]";
+	alglib::rbfsetpoints(model, xy);
+	//alglib::rbfsetalgoqnn(model);
+	alglib::rbfsetalgomultilayer(model, 5.0, 6, 1.0e-3);
+	alglib::rbfreport report;
+	alglib::rbfbuildmodel(model, report);
+	double v = rbfcalc2(model, 0.0, 0.0);
+    printf("%.2f\n", double(v));
+}
+
+//const std::vector<Point3d> DEM::getSearchArea(const unsigned int nBufferCells) const {
+	//// Get current DEM vertices
+	//std::vector<Point3d> vertices = this->getVertices();
+	//const unsigned int nVertices = mVertices.size();
+
+	//// Expand vertices to include buffer room
+	//const double bufferDist = nBufferCells * mCellSize;
+	//this->expandVertices(bufferDist, mAngle);
+
+	//// Loop through original DEM and select only those points within buffered area
+	//std::vector<Point3d> searchArea;
+	//for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
+		//if (it->pointInPolygon(nVertices, vertices)) {
+			//searchArea.push_back(*it);
+		//}
+	//}
+
+	//return searchArea;
+//}
+
+void DEM::outputCsv(std::string filename) const {
 	// Open output file
 	filename = "out/" + filename + ".csv";
 	std::ofstream outFile(filename.c_str());
@@ -222,7 +290,7 @@ void DEM::outputCsv(std::string filename) {
 	}
 }
 
-void DEM::outputDivast(std::string filename) {
+void DEM::outputDivast(std::string filename) const {
 	// Open output file
 	filename = "out/" + filename + ".dat";
 	std::ofstream outFile(filename.c_str());
@@ -230,13 +298,13 @@ void DEM::outputDivast(std::string filename) {
 	// Output elevations
 }
 
-void DEM::outputEsriGrid(std::string filename) {
+void DEM::outputEsriGrid(std::string filename) const {
 	// Open output file
 	filename = "out/" + filename + ".asc";
 	std::ofstream outFile(filename.c_str());
 
 	// Write header
-	outFile << this->summary();
+	outFile << this->getSummary();
 
 	// Output elevations
 	unsigned int col = 0;
@@ -253,15 +321,22 @@ void DEM::outputEsriGrid(std::string filename) {
 	}
 }
 
-void DEM::outputEsriShape(std::string filename) {
+void DEM::outputEsriShape(std::string filename) const {
 	// Open output shapefile
 	filename = "out/" + filename + "_Extent";
 	SHPHandle hSHP = SHPCreate(filename.c_str(), SHPT_POLYGON);
 
+	// Store DEM vertices in arrays
+	const unsigned int nVertices = mVertices.size();
+	double xVertices[nVertices];
+	double yVertices[nVertices];
+	for (unsigned int i = 0; i < nVertices; ++i) {
+		xVertices[i] = mVertices[i].x;
+		yVertices[i] = mVertices[i].y;
+	}
+
 	// Create shapefile object from DEM vertices
-	Vertices vertices = this->getVertices();
-	//vertices.expand(50.0, mAngle);
-    SHPObject *pSHPObj = SHPCreateSimpleObject(SHPT_POLYGON, 5, vertices.x, vertices.y, NULL);
+    SHPObject *pSHPObj = SHPCreateSimpleObject(SHPT_POLYGON, nVertices, xVertices, yVertices, NULL);
 
 	// Write shapefile object to file and clean up
 	SHPWriteObject(hSHP, -1, pSHPObj);

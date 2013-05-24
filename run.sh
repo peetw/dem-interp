@@ -4,4 +4,5 @@
 # SHELL SCRIPT
 # -----------------------------------------------------------------------------------------
 
-make && time -f "real\t%E\nuser\t%U\nsys\t%S\ncpu\t%P\nmem\t%M KB" ./bin/DEM_Interp -x 344890 -y 114320 -l 1000 -w 250 -a 35 -r 1 -p 2
+make && time -f "real\t%E\nuser\t%U\nsys\t%S\ncpu\t%P\nmem\t%M KB" \
+./bin/DEM_Interp -x 344890 -y 114320 -l 1100 -w 300 -a 35 -r 1 -p 2

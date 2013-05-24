@@ -13,14 +13,14 @@ int main(int argc, char *argv[]) {
 	DEM dem(global_args.inputFile());
 
 	// Display DEM statistics
-	std::cout << "Original DEM statistics:\n" << dem.summary();
+	std::cout << "Original DEM statistics:\n" << dem.getSummary();
 
 	// Interpolate new DEM
 	std::cout << "\nInterpolating new DEM with:\n" << global_args.summary() << "\n";
 	dem.interp(global_args);
 
 	// Display new DEM statistics
-	std::cout << "New DEM statistics:\n" << dem.summary();
+	std::cout << "New DEM statistics:\n" << dem.getSummary();
 
 	// Sort new DEM
 	std::cout << "\nSorting new DEM by XYZ (ascending)\n";

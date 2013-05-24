@@ -1,9 +1,8 @@
 # Main directories
-TOP = $(CURDIR)
-SRCDIR = $(TOP)/src
-OBJDIR = $(TOP)/obj
-BINDIR = $(TOP)/bin
-OUTDIR = $(TOP)/out
+SRCDIR = src
+OBJDIR = obj
+BINDIR = bin
+OUTDIR = out
 
 # Directories to create if not already existant
 MKDIR = $(OBJDIR) $(BINDIR) $(OUTDIR)

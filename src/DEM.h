@@ -11,8 +11,7 @@
 #include <cmath>
 
 #include "GlobalArgs.h"
-#include "Point.h"
-#include "Vertices.h"
+#include "Point3d.h"
 #include "alglib/interpolation.h"
 #include "shapefil.h"
 
@@ -28,6 +27,7 @@ class DEM {
 	float mNoData;
 	float mAngle;
 	std::vector<Point3d> mPoints;
+	std::vector<Point3d> mVertices;
 public:
 	// Constructors
 	DEM() :
@@ -41,31 +41,30 @@ public:
 		mNoData(0.f),
 		mAngle(90.f) {
 	}
+	DEM(const std::string filename);
 
-	DEM(const std::string filename) {
-		this->readDEM(filename);
-	}
-
-	DEM(const unsigned int, const unsigned int, const double, const double, const float, const float);
-
-	// Destructor
+	// Destructors
 	//~DEM();
 
 	// Mutators
-	void readDEM(const std::string);
+	void readDemEsri(const std::string);
+	void readDemCsv(const std::string);
+	void setVertices();
 	void sortAscByXYZ();
 	void sortDescByXYZ();
+	void expandVertices(const double, const float);
 	void interp(const GlobalArgs&);
 
 	// Accessors
-	std::vector<Point3d> getSearchArea(const unsigned int);
-	std::string summary() const;
-	Vertices getVertices() const;
-	void test();
-	void outputCsv(std::string);
-	void outputDivast(std::string);
-	void outputEsriGrid(std::string);
-	void outputEsriShape(std::string);
+	const std::string getSummary() const;
+	const std::string getFileExt(const std::string) const;
+	const std::vector<Point3d> getVertices() const {return mVertices;}
+	const std::vector<Point3d> getSearchArea(const unsigned int) const;
+	void test() const;
+	void outputCsv(std::string) const;
+	void outputDivast(std::string) const;
+	void outputEsriGrid(std::string) const;
+	void outputEsriShape(std::string) const;
 };
 
 #endif /* DEM_H_ */
