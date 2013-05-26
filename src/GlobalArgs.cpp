@@ -1,46 +1,45 @@
+// System includes
+#include <unistd.h>
+#include <getopt.h>
+#include <cstdlib>
+#include <string>
+#include <iostream>
+#include <sstream>
+
+// Local includes
 #include "GlobalArgs.h"
 
-
-void GlobalArgs::displayHelp(char *argv[])
+// Constructors
+GlobalArgs::GlobalArgs(const int argc, char** argv)
 {
-	std::cout	<< "\nUsage: " << argv[0] << " [OPTIONS]\n\n"
-				<< "OPTIONS:\n"
-				<< "  -i, --input=\n\tGIS file in ESRI grid format\n"
-				<< "  -o, --output=\n\tOutput file (without extension)\n"
-				<< "  -x, --x-ll=\n\tLower-left corner of new DEM\n"
-				<< "  -y, --y-ll=\n\tLower-left corner of new DEM\n"
-				<< "  -l, --x-length=\n\tLength of new DEM in m\n"
-				<< "  -w, --y-length=\n\tWidth of new DEM in m\n"
-				<< "  -a, --angle=\n\tRotation angle of new DEM\n"
-				<< "  -r, --resolution=\n\tGrid size of new DEM in m\n"
-				<< "  -p, --power=\n\tPower to use in IDW interpolation\n"
-				<< "  -h, --help\n\tDisplay this message\n\n\n";
-	exit(EXIT_FAILURE);
+	SetGlobalArgs(argc, argv);
 }
 
-void GlobalArgs::setGlobalArgs(const int argc, char *argv[]) {
+// Mutators
+void GlobalArgs::SetGlobalArgs(const int argc, char** argv)
+{
 	// Command line options
-	const struct option longOpts[] = {
-		{"help",     no_argument,       NULL, 'h'},
-		{"input",    required_argument, NULL, 'i'},
-		{"output",   required_argument, NULL, 'o'},
-		{"x-ll",     required_argument, NULL, 'x'},
-		{"y-ll",     required_argument, NULL, 'y'},
-		{"x-length", required_argument, NULL, 'l'},
-		{"y-length", required_argument, NULL, 'w'},
-		{"angle",    required_argument, NULL, 'a'},
-		{"res",      required_argument, NULL, 'r'},
-		{"power",    required_argument, NULL, 'p'},
-		{0,0,0,0},
+	const struct option long_opts[] = {
+		{"help",      no_argument,       NULL, 'h'},
+		{"input",     required_argument, NULL, 'i'},
+		{"output",    required_argument, NULL, 'o'},
+		{"x-ll",      required_argument, NULL, 'x'},
+		{"y-ll",      required_argument, NULL, 'y'},
+		{"x-length",  required_argument, NULL, 'l'},
+		{"y-length",  required_argument, NULL, 'w'},
+		{"angle",     required_argument, NULL, 'a'},
+		{"res",       required_argument, NULL, 'r'},
+		{"buffcells", required_argument, NULL, 'n'},
+		{0,0,0,0}
 	};
 
 	// Control params
 	int opt = 0;
 	int long_index = 0;
-	const char *p_opt_string = "i:o:x:y:l:w:a:r:p:h?";
+	const char* p_opt_string = "i:o:x:y:l:w:a:r:n:h?";
 
 	// Process the arguments with getopt_long(), then populate globalArgs
-	opt = getopt_long( argc, argv, p_opt_string, longOpts, &long_index );
+	opt = getopt_long( argc, argv, p_opt_string, long_opts, &long_index );
 	while (opt != -1) {
 		switch (opt) {
 			case 'i':
@@ -65,30 +64,54 @@ void GlobalArgs::setGlobalArgs(const int argc, char *argv[]) {
 				mAngle = atof(optarg);
 				break;
 			case 'r':
-				mRes = atof(optarg);
+				mCellSize = atof(optarg);
 				break;
-			case 'p':
-				mPower = atof(optarg);
+			case 'n':
+				mNumBuffCells = atoi(optarg);
 				break;
 			case 'h':	// Fall-through is intentional
 			case '?':
-				displayHelp(argv);
+				DisplayHelp(argv);
 				break;
 		}
-		opt = getopt_long(argc, argv, p_opt_string, longOpts, &long_index);
+		opt = getopt_long(argc, argv, p_opt_string, long_opts, &long_index);
 	}
 
 	// Check that all required arguments have been supplied
-	bool args_bad = false;
-
-	if (mXLength == 0. || mYLength == 0. || mRes == 0.f || mPower == 0.f)
-		args_bad = true;
-
-	if (args_bad)
-		displayHelp(argv);
+	if (IsBadArgs())
+		DisplayHelp(argv);
 }
 
-std::string GlobalArgs::summary() const {
+
+// Accessors
+void GlobalArgs::DisplayHelp(char** argv) const
+{
+	std::cout	<< "\nUsage: " << argv[0] << " [OPTIONS]\n\n"
+				<< "OPTIONS:\n"
+				<< "  -i, --input=\n\tGIS file in ESRI grid format\n"
+				<< "  -o, --output=\n\tOutput file (without extension)\n"
+				<< "  -x, --x-ll=\n\tLower-left corner of new DEM\n"
+				<< "  -y, --y-ll=\n\tLower-left corner of new DEM\n"
+				<< "  -l, --x-length=\n\tLength of new DEM in m\n"
+				<< "  -w, --y-length=\n\tWidth of new DEM in m\n"
+				<< "  -a, --angle=\n\tRotation angle of new DEM\n"
+				<< "  -r, --resolution=\n\tGrid size of new DEM in m\n"
+				<< "  -n, --buffcells=\n\tNumber of buffer cells to use\n"
+				<< "  -h, --help\n\tDisplay this message\n\n\n";
+	exit(EXIT_FAILURE);
+}
+
+const bool GlobalArgs::IsBadArgs() const
+{
+	// Check DEM length and interpolation coefficients
+	if (mXLength == 0. || mYLength == 0. || mCellSize == 0.f)
+		return true;
+
+	return false;
+}
+
+const std::string GlobalArgs::Summary() const
+{
 	// Ouput summary of command line options
 	std::stringstream ss;
 	ss	<< "xllcorner\t" << mXllCorner
@@ -96,8 +119,8 @@ std::string GlobalArgs::summary() const {
 		<< "\nangle\t\t" << mAngle << " deg"
 		<< "\nlength\t\t" << mXLength << " m"
 		<< "\nwidth\t\t" << mYLength << " m"
-		<< "\nresolution\t" << mRes << " m\n";
+		<< "\nresolution\t" << mCellSize << " m"
+		<< "\nbuffercells\t" << mNumBuffCells << "\n";
 
-	std::string summary = ss.str();
-	return summary;
+	return ss.str();
 }

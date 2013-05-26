@@ -1,14 +1,47 @@
 #ifndef GLOBALARGS_H_
 #define GLOBALARGS_H_
 
-#include <unistd.h>
-#include <getopt.h>
-#include <string>
-#include <iostream>
-#include <sstream>
-#include <cstdlib>
+// Forward declarations
 
+// System includes
+#include <string>
+
+// Local includes
+
+// Class declaration
 class GlobalArgs {
+public:
+	// Constructors
+	GlobalArgs() :
+		mInputFile(""),
+		mOutputFile(""),
+		mXllCorner(0.),
+		mYllCorner(0.),
+		mXLength(0.),
+		mYLength(0.),
+		mAngle(90.f),
+		mCellSize(0.f),
+		mNumBuffCells(0) {
+	}
+	GlobalArgs(const int, char**);
+
+	// Mutators
+	void SetGlobalArgs(const int, char**);
+
+	// Accessors
+	void DisplayHelp(char**) const;
+	const bool IsBadArgs() const;
+	const std::string Summary() const;
+	const std::string InputFilename() const {return mInputFile;}
+	const std::string OutputFilename() const {return mOutputFile;}
+	const double XllCorner() const {return mXllCorner;}
+	const double YllCorner() const {return mYllCorner;}
+	const double XLength() const {return mXLength;}
+	const double YLength() const {return mYLength;}
+	const float Angle() const {return mAngle;}
+	const float CellSize() const {return mCellSize;}
+	const unsigned int NumBuffCells() const {return mNumBuffCells;}
+private:
 	std::string mInputFile;
 	std::string mOutputFile;
 	double mXllCorner;
@@ -16,39 +49,8 @@ class GlobalArgs {
 	double mXLength;
 	double mYLength;
 	float mAngle;
-	float mRes;
-	float mPower;
-public:
-	// Constructors
-	GlobalArgs() :
-		mInputFile("/home/peet/Documents/Data/Wigborough/Data/WB_DTM.asc"),
-		mOutputFile("WB_DTM_Interp"),
-		mXllCorner(0.),
-		mYllCorner(0.),
-		mXLength(0.),
-		mYLength(0.),
-		mAngle(0.f),
-		mRes(0.f),
-		mPower(0.f) {
-	}
-
-	// Mutators
-	void setGlobalArgs(const int, char**);
-
-	// Accessors
-	std::string inputFile() const {return mInputFile;}
-	std::string outputFile() const {return mOutputFile;}
-	double xllCorner() const {return mXllCorner;}
-	double yllCorner() const {return mYllCorner;}
-	double xLength() const {return mXLength;}
-	double yLength() const {return mYLength;}
-	float angle() const {return mAngle;}
-	float res() const {return mRes;}
-	float power() const {return mPower;}
-
-	// Operations
-	void displayHelp(char**);
-	std::string summary() const;
+	float mCellSize;
+	unsigned int mNumBuffCells;
 };
 
 #endif /* GLOBALARGS_H_ */

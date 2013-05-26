@@ -1,7 +1,13 @@
 #ifndef POINT_H_
 #define POINT_H_
 
-// Cartesian vectors, i.e. x, y, z points
+// Forward declarations
+
+// System includes
+
+// Local includes
+
+// Struct declaration
 struct Point3d {
 	// Member variables
 	double x;
@@ -27,12 +33,12 @@ struct Point3d {
 	// Mutators
 
 	// Accessors
-	static bool compareAsc(const Point3d&, const Point3d&);
-	static bool compareDesc(const Point3d&, const Point3d&);
-	double dotProduct(const Point3d&) const;
-	Point3d crossProduct(const Point3d&) const;
-	inline const int isLeft(const Point3d&, const Point3d&) const;
-	const int pointInPolygon(const unsigned int, const Point3d*) const;
+	static bool CompareAsc(const Point3d&, const Point3d&);
+	static bool CompareDesc(const Point3d&, const Point3d&);
+	const double DotProduct(const Point3d&) const;
+	const Point3d CrossProduct(const Point3d&) const;
+	inline const int IsLeftOfLine(const Point3d&, const Point3d&) const;
+	const int IsPointInPolygon(const unsigned int, const Point3d*) const;
 };
 
 #endif /* POINT_H_ */
