@@ -1,11 +1,30 @@
 #!/bin/sh
 
 # -----------------------------------------------------------------------------------------
-# SHELL SCRIPT
+# Wrapper for DEM_Interp
 # -----------------------------------------------------------------------------------------
 
-# Put: gdb --args in front of ./bin/DEM_Interp to run debugger
+# Program args
+IN="/home/peet/Documents/Data/Wigborough/Data/WB_DTM.asc"
+OUT="WB_DTM_Interp"
+XLL=344890
+YLL=114320
+ANGLE=35.0
+LENGTH=1100
+WIDTH=300
 
-make && time -f "\nreal\t%E\nuser\t%U\nsys\t%S\ncpu\t%P\nmem\t%M KB" \
-./bin/DEM_Interp -i "/home/peet/Documents/Data/Wigborough/Data/WB_DTM.asc" -o "WB_DTM_Interp" \
--x 344890 -y 114320 -l 1100 -w 300 -a 35.0 -r 1 -n 10
+# Timing results format
+TIME_FMT="\nreal\t%E\nuser\t%U\nsys\t%S\ncpu\t%P\nmem\t%M KB"
+
+if [ "$1" = "debug" ]; then
+	# Debugging version
+	GDB="gdb -ex run -ex quit --args"
+	make clean && make debug && \
+	time -f "$TIME_FMT" \
+	$GDB ./bin/DEM_Interp -i "$IN" -o "$OUT" -x $XLL -y $YLL -a $ANGLE -l $LENGTH -w $WIDTH
+else
+	# Release version
+	make && \
+	time -f "$TIME_FMT" \
+	./bin/DEM_Interp -i "$IN" -o "$OUT" -x $XLL -y $YLL -a $ANGLE -l $LENGTH -w $WIDTH
+fi

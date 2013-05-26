@@ -1,5 +1,5 @@
 // System includes
-#include <cstdlib>
+#include <stdexcept>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -15,25 +15,214 @@
 #include "alglib/interpolation.h"
 #include "shapefil.h"
 
+//
+// PUBLIC
+//
+
 // Constructors
- DEM::DEM(const std::string filename)
- {
+DEM::DEM(const GlobalArgs& rGlobalArgs) :
+	mNumCols(0),
+	mNumRows(0),
+	mXllCorner(0.),
+	mYllCorner(0.),
+	mXLength(0.),
+	mYLength(0.),
+	mCellSize(0.f),
+	mNoData(0.f),
+	mAngle(0.f),
+	mPoints(),
+	mVertices()
+{
+	// Get input filename
+	const std::string filename = rGlobalArgs.InputFilename();
+
 	// Check file type
-	std::string ext = GetFileExt(filename);
+	std::string ext = rGlobalArgs.GetInputFileExt();
 
 	// Read in DEM from file
 	if (ext == "asc") {
+		std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
 		ReadDemEsri(filename);
 	} else if (ext == "csv") {
+		std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
 		ReadDemCsv(filename);
 	} else {
-		std::cout	<< "\nFiletype not supported. Please specify either:\n"
-					<< "ESRI grid *.asc file\n"
-					<< "XYZ *.csv file\n";
-		exit(EXIT_FAILURE);
+		std::stringstream ss;
+		ss	<< "Filetype not supported. Please specify either:\n"
+			<< "\tESRI grid *.asc file\n"
+			<< "\tXYZ *.csv file";
+		throw std::runtime_error(ss.str());
+	}
+
+	// Check DEM validity
+	if (mPoints.empty()) {
+		std::string err = "No valid points found in \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
+	} else {
+		std::cout << "\nDEM statistics:\n" << GetSummary() << "\n";
 	}
 }
 
+
+// Mutators
+void DEM::SortAscByXYZ()
+{
+	std::cout << "\nSorting DEM by XYZ (ascending)\n";
+	std::sort(mPoints.begin(), mPoints.end(), Point3d::CompareAsc);
+}
+
+void DEM::SortDescByXYZ()
+{
+	std::cout << "\nSorting DEM by XYZ (descending)\n";
+	std::sort(mPoints.begin(), mPoints.end(), Point3d::CompareDesc);
+}
+
+
+// Accessors
+const std::string DEM::GetSummary() const
+{
+	// Ouput DEM stats
+	std::stringstream ss;
+
+	ss	<< "\ttotalcells\t" << mPoints.size()
+		<< "\n\txllcorner\t" << mXllCorner
+		<< "\n\tyllcorner\t" << mYllCorner
+		<< "\n\tangle\t\t" << mAngle << " deg"
+		<< "\n\tcellsize\t" << mCellSize << " m2";
+
+	return ss.str();
+}
+
+const DEM DEM::Interp(const GlobalArgs& rGlobalArgs) const
+{
+	std::cout << "\nInterpolating new DEM with:\n" << rGlobalArgs.GetSummary() << "\n";
+
+	// Initialise new DEM
+	DEM new_dem;
+
+	// Store new params
+	new_dem.mXllCorner = rGlobalArgs.XllCorner();
+	new_dem.mYllCorner = rGlobalArgs.YllCorner();
+	new_dem.mXLength = rGlobalArgs.XLength();
+	new_dem.mYLength = rGlobalArgs.YLength();
+	new_dem.mCellSize = rGlobalArgs.CellSize();
+	new_dem.mNumCols = new_dem.mXLength / new_dem.mCellSize;
+	new_dem.mNumRows = new_dem.mYLength / new_dem.mCellSize;
+	new_dem.mAngle = rGlobalArgs.Angle();
+	new_dem.mNoData = mNoData;
+
+	// Find vertices of new DEM
+	new_dem.SetVertices();
+
+	// Get old DEM points within and around new DEM
+	std::vector<Point3d> search_points = GetSearchPoints(new_dem, rGlobalArgs.NumBuffCells());
+
+	// Check that new DEM is within old DEM
+	if (search_points.empty()) {
+		std::string err = "No points within the specified interpolation region were found in:\n\t\"" + rGlobalArgs.InputFilename() + "\"";
+		throw std::runtime_error(err.c_str());
+	}
+
+	// Create radial basis function model from old DEM
+	const alglib::rbfmodel model = BuildRbfModel(search_points, rGlobalArgs.UseQNN(), rGlobalArgs.RBase(), rGlobalArgs.NumLayers());
+
+	// Use model to determine elevations in new DEM
+	new_dem.CalcRbfModel(model);
+
+	// Display new DEM statistics
+	std::cout << "\nNew DEM statistics:\n" << new_dem.GetSummary() << "\n";
+
+	// Return new DEM
+	return new_dem;
+}
+
+void DEM::OutputCsv(const GlobalArgs& rGlobalArgs) const
+{
+	// Open output file
+	const std::string filename = "out/" + rGlobalArgs.OutputFilename() + ".csv";
+	std::ofstream file(filename.c_str());
+
+	// Check file
+	if (!file.is_open()) {
+		std::string err = "Unable to open output file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
+	} else {
+		std::cout << "\nOutputting DEM points to:\n\t\"" << filename << "\"\n";
+	}
+
+	// Write header
+	file << "\"X\",\"Y\",\"Z\"\n";
+	file.setf(std::ios::fixed,std::ios::floatfield);
+	file.precision(2);
+
+	// Output elevations
+	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
+		file	<< it->x << ","
+				<< it->y << ","
+				<< it->z << "\n";
+	}
+}
+
+void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
+{
+	// Open output file
+	const std::string filename = "out/" + rGlobalArgs.OutputFilename() + ".dat";
+	std::ofstream file(filename.c_str());
+
+	// Check file
+	if (!file.is_open()) {
+		std::string err = "Unable to open output file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
+	} else {
+		std::cout << "\nOutputting DEM points to:\n\t\"" << filename << "\"\n";
+	}
+
+	// Output elevations
+}
+
+void DEM::OutputEsriShape(const GlobalArgs& rGlobalArgs) const
+{
+	// Open output shapefile
+	std::string filename = "out/" + rGlobalArgs.OutputFilename() + "_Extent";
+	SHPHandle shp_handle = SHPCreate(filename.c_str(), SHPT_POLYGON);
+
+	std::cout << "\nOutputting DEM shapefile to:\n\t\"" << filename << ".shp\"\n";
+
+	// Store DEM vertices in plain arrays
+	const unsigned int num_vertices = mVertices.size();
+	double x_vertices[num_vertices];
+	double y_vertices[num_vertices];
+	for (unsigned int i = 0; i < num_vertices; ++i) {
+		x_vertices[i] = mVertices[i].x;
+		y_vertices[i] = mVertices[i].y;
+	}
+
+	// Create shapefile object from DEM vertices
+    SHPObject* p_shp_object = SHPCreateSimpleObject(SHPT_POLYGON, num_vertices, x_vertices, y_vertices, NULL);
+
+	// Write shapefile object to file and clean up
+	SHPWriteObject(shp_handle, -1, p_shp_object);
+	SHPDestroyObject(p_shp_object);
+	SHPClose(shp_handle);
+
+	// Open output xbase file
+	filename = filename + ".dbf";
+	DBFHandle dbf_handle = DBFCreate(filename.c_str());
+
+	// Add fields to xbase file
+	const unsigned int field_width = 10;
+	const unsigned int field_decimals = 0;
+	DBFAddField(dbf_handle, "id", FTInteger, field_width, field_decimals);
+
+	// Write NULL and clean up
+	DBFWriteNULLAttribute(dbf_handle, 0, 0);
+	DBFClose(dbf_handle);
+}
+
+
+//
+// PRIVATE
+//
 
 // Mutators
 void DEM::ReadDemEsri(const std::string filename)
@@ -43,8 +232,8 @@ void DEM::ReadDemEsri(const std::string filename)
 
 	// Check file
 	if (!file.is_open()) {
-		std::cout << "\nUnable to open input file " << filename << "\n";
-		exit(EXIT_FAILURE);
+		std::string err = "Unable to open input file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
 	}
 
 	// Read header
@@ -58,15 +247,14 @@ void DEM::ReadDemEsri(const std::string filename)
 	getline(file, null);
 
 	// Check format
-	if (mNumCols < 2 || mNumRows < 2) {
-		std::cout << "\nIncorrect format for input file " << filename << "\n";
-		exit(EXIT_FAILURE);
+	if (mNumCols < 2 || mNumRows < 2 || (mXllCorner == 0. && mYllCorner == 0.) || mCellSize <= 0.) {
+		std::string err = "Incorrect format for input file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
 	}
 
 	// Assign derived values
 	mXLength = mNumCols * mCellSize;
 	mYLength = mNumRows * mCellSize;
-	mAngle = 90.f;
 
 	// Find DEM vertices
 	SetVertices();
@@ -85,9 +273,17 @@ void DEM::ReadDemEsri(const std::string filename)
 			point.x = mXllCorner + j*mCellSize;
 			point.y = mYllCorner + (mNumRows-1-i)*mCellSize;
 			iss >> point.z;
-			mPoints.push_back(point);
+			if (point.z != mNoData) {
+				mPoints.push_back(point);
+			}
 		}
 	}
+
+	//// Check format
+	//if (mPoints.size() != ()) {
+		//std:string err = "Incorrect format for input file " + filename;
+		//throw std::runtime_error(err.c_str());
+	//}
 }
 
 void DEM::ReadDemCsv(const std::string filename)
@@ -97,8 +293,8 @@ void DEM::ReadDemCsv(const std::string filename)
 
 	// Check file
 	if (!file.is_open()) {
-		std::cout << "\nUnable to open input file " << filename << "\n";
-		exit(EXIT_FAILURE);
+		std::string err = "Unable to open input file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
 	}
 
 	// Read header
@@ -116,10 +312,8 @@ void DEM::ReadDemCsv(const std::string filename)
 		point.y = strtod(cell.c_str(), NULL);
 		getline(iss, cell, ',');
 		point.z = strtod(cell.c_str(), NULL);
+		mPoints.push_back(point);
 	}
-
-	// Find DEM vertices
-	SetVertices();
 }
 
 void DEM::SetVertices()
@@ -153,35 +347,6 @@ void DEM::SetVertices()
 	point.x = mXllCorner;
 	point.y = mYllCorner;
 	mVertices.push_back(point);
-}
-
-void DEM::SortAscByXYZ()
-{
-	std::sort(mPoints.begin(), mPoints.end(), Point3d::CompareAsc);
-}
-
-void DEM::SortDescByXYZ()
-{
-	std::sort(mPoints.begin(), mPoints.end(), Point3d::CompareDesc);
-}
-
-void DEM::ExpandVertices(const double bufferDist)
-{
-	// Actual distance to move and convert angle to radians
-	const double dist = sqrt(2. * pow(bufferDist, 2.));
-	const float ang_rad = (mAngle + 45.f) * M_PI/180.f;
-
-	// Loop through each vertice and add buffer
-	const unsigned int num_vertices = mVertices.size()-1;
-
-	for (unsigned int i = 0; i < num_vertices; ++i) {
-		mVertices[i].x += dist*cos(ang_rad + (2-i)*M_PI/2.f);
-		mVertices[i].y += dist*sin(ang_rad + (2-i)*M_PI/2.f);
-	}
-
-	// Close shape
-	mVertices[num_vertices].x = mVertices[0].x;
-	mVertices[num_vertices].y = mVertices[0].y;
 }
 
 void DEM::CalcRbfModel(const alglib::rbfmodel& rModel)
@@ -232,27 +397,6 @@ void DEM::CalcRbfModel(const alglib::rbfmodel& rModel)
 
 
 // Accessors
-const std::string DEM::GetSummary() const
-{
-	// Ouput DEM stats
-	std::stringstream ss;
-	ss	<< "ncols\t\t" << mNumCols
-		<< "\nnrows\t\t" << mNumRows
-		<< "\nxllcorner\t" << mXllCorner
-		<< "\nyllcorner\t" << mYllCorner
-		<< "\ncellsize\t" << mCellSize
-		<< "\nNODATA_value\t" << mNoData << "\n";
-
-	return ss.str();
-}
-
-const std::string DEM::GetFileExt(const std::string filename) const
-{
-    if (filename.find_last_of(".") != std::string::npos)
-        return filename.substr(filename.find_last_of(".") + 1);
-    return "";
-}
-
 const std::vector<Point3d> DEM::ExpandVertices(std::vector<Point3d>& rVertices, const double bufferDist) const
 {
 	// Actual distance to move and convert angle to radians
@@ -286,7 +430,7 @@ const std::vector<Point3d> DEM::GetSearchPoints(const DEM& rSearchArea, const un
 	const double bufferDist = numBuffCells * mCellSize;
 	std::vector<Point3d> new_vertices = ExpandVertices(vertices, bufferDist);
 
-	// Loop through DEM and select only those points within buffered area
+	// Loop through DEM and select only those points within search area
 	std::vector<Point3d> search_points;
 	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
 		if (it->IsPointInPolygon(new_vertices.size(), new_vertices.data())) {
@@ -363,11 +507,11 @@ const std::vector<Point3d> DEM::Unserialise(alglib::real_2d_array& rArray) const
 {
 	// Initialize
 	std::vector<Point3d> points;
-	Point3d point;
 
 	// Convert from alglib format back into Point3d vector
 	for (unsigned int i = 0; i < rArray.rows(); ++i) {
 		for (unsigned int j = 0; j < rArray.cols(); ++j) {
+			Point3d point;
 			point.x = mXllCorner + j*mCellSize;
 			point.y = mYllCorner + i*mCellSize;
 			point.z = rArray[i][j];
@@ -379,7 +523,8 @@ const std::vector<Point3d> DEM::Unserialise(alglib::real_2d_array& rArray) const
 	return points;
 }
 
-const alglib::rbfmodel DEM::BuildRbfModel(const std::vector<Point3d>& rSearchPoints) const
+const alglib::rbfmodel DEM::BuildRbfModel(const std::vector<Point3d>& rSearchPoints, const bool useQNN,
+	const float rBase, const unsigned int numLayers) const
 {
 	// Initialise 2D model with scalar point values
 	alglib::rbfmodel model;
@@ -390,134 +535,14 @@ const alglib::rbfmodel DEM::BuildRbfModel(const std::vector<Point3d>& rSearchPoi
 	alglib::rbfsetpoints(model, xyz);
 
 	// Set model type (QNN or ML)
-	//alglib::rbfsetalgoqnn(model);
-	alglib::rbfsetalgomultilayer(model, 5.0, 6);
+	if (useQNN) {
+		alglib::rbfsetalgoqnn(model);
+	} else {
+		alglib::rbfsetalgomultilayer(model, rBase, numLayers);
+	}
 
 	// Build and return model
 	alglib::rbfreport report;
 	alglib::rbfbuildmodel(model, report);
 	return model;
-}
-
-const DEM DEM::Interp(const GlobalArgs& rGlobalArgs) const
-{
-	// Check that global args are within old DEM
-
-	// Initialise new DEM
-	DEM new_dem;
-
-	// Store new params
-	new_dem.mXllCorner = rGlobalArgs.XllCorner();
-	new_dem.mYllCorner = rGlobalArgs.YllCorner();
-	new_dem.mXLength = rGlobalArgs.XLength();
-	new_dem.mYLength = rGlobalArgs.YLength();
-	new_dem.mCellSize = rGlobalArgs.CellSize();
-	new_dem.mNumCols = new_dem.mXLength / new_dem.mCellSize;
-	new_dem.mNumRows = new_dem.mYLength / new_dem.mCellSize;
-	new_dem.mAngle = rGlobalArgs.Angle();
-	new_dem.mNoData = mNoData;
-
-	// Find vertices of new DEM
-	new_dem.SetVertices();
-
-	// Get old DEM points within and around new DEM
-	std::vector<Point3d> search_points = GetSearchPoints(new_dem, rGlobalArgs.NumBuffCells());
-
-	// Create radial basis function model from old DEM
-	const alglib::rbfmodel model = BuildRbfModel(search_points);
-
-	// Use model to determine elevations in new DEM
-	new_dem.CalcRbfModel(model);
-
-	// Return new DEM
-	return new_dem;
-}
-
-void DEM::OutputCsv(std::string filename) const
-{
-	// Open output file
-	filename = "out/" + filename + ".csv";
-	std::ofstream file(filename.c_str());
-
-	// Write header
-	file << "\"X\",\"Y\",\"Z\"\n";
-	file.setf(std::ios::fixed,std::ios::floatfield);
-	file.precision(2);
-
-	// Output elevations
-	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
-		file	<< it->x << ","
-				<< it->y << ","
-				<< it->z << "\n";
-	}
-}
-
-void DEM::OutputDivast(std::string filename) const
-{
-	// Open output file
-	filename = "out/" + filename + ".dat";
-	std::ofstream file(filename.c_str());
-
-	// Output elevations
-}
-
-void DEM::OutputEsriGrid(std::string filename) const
-{
-	// Open output file
-	filename = "out/" + filename + ".asc";
-	std::ofstream file(filename.c_str());
-
-	// Write header
-	file << GetSummary();
-
-	// Output elevations
-	unsigned int col = 0;
-	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
-		file.width(5);
-		file << std::left << it->z << "\t";
-		col++;
-
-		// Start new row
-		if (col == mNumCols) {
-			file << "\n";
-			col = 0;
-		}
-	}
-}
-
-void DEM::OutputEsriShape(std::string filename) const
-{
-	// Open output shapefile
-	filename = "out/" + filename + "_Extent";
-	SHPHandle shp_handle = SHPCreate(filename.c_str(), SHPT_POLYGON);
-
-	// Store DEM vertices in arrays
-	const unsigned int num_vertices = mVertices.size();
-	double x_vertices[num_vertices];
-	double y_vertices[num_vertices];
-	for (unsigned int i = 0; i < num_vertices; ++i) {
-		x_vertices[i] = mVertices[i].x;
-		y_vertices[i] = mVertices[i].y;
-	}
-
-	// Create shapefile object from DEM vertices
-    SHPObject* p_shp_object = SHPCreateSimpleObject(SHPT_POLYGON, num_vertices, x_vertices, y_vertices, NULL);
-
-	// Write shapefile object to file and clean up
-	SHPWriteObject(shp_handle, -1, p_shp_object);
-	SHPDestroyObject(p_shp_object);
-	SHPClose(shp_handle);
-
-	// Open output xbase file
-	filename = filename + ".dbf";
-	DBFHandle dbf_handle = DBFCreate(filename.c_str());
-
-	// Add fields to xbase file
-	const unsigned int field_width = 10;
-	const unsigned int field_decimals = 0;
-	DBFAddField(dbf_handle, "id", FTInteger, field_width, field_decimals);
-
-	// Write NULL and clean up
-	DBFWriteNULLAttribute(dbf_handle, 0, 0);
-	DBFClose(dbf_handle);
 }

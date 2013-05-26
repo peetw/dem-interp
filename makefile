@@ -57,6 +57,6 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 
 # CLEAN PROJECT
 clean:
-	$(RM) $(OBJDIR)/*
-	$(RM) $(BINDIR)/*
+	$(RM) $(CPP_OBJ)
+	$(RM) $(BIN)
 	$(RM) $(DEP)

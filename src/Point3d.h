@@ -1,11 +1,11 @@
-#ifndef POINT_H_
-#define POINT_H_
-
-// Forward declarations
+#ifndef Point3d_h
+#define Point3d_h
 
 // System includes
 
 // Local includes
+
+// Forward declarations
 
 // Struct declaration
 struct Point3d {
@@ -15,8 +15,14 @@ struct Point3d {
 	double z;
 
 	// Constructors
-	Point3d() : x(0.), y(0.), z(0.) {}
-	Point3d(const double a, const double b, const double c) {x = a; y = b; z = c;}
+	Point3d() :
+		x(0.),
+		y(0.),
+		z(0.) {}
+	Point3d(const double a, const double b, const double c) :
+		x(a),
+		y(b),
+		z(c) {}
 
 	// Destructors
 
@@ -38,7 +44,7 @@ struct Point3d {
 	const double DotProduct(const Point3d&) const;
 	const Point3d CrossProduct(const Point3d&) const;
 	inline const int IsLeftOfLine(const Point3d&, const Point3d&) const;
-	const int IsPointInPolygon(const unsigned int, const Point3d*) const;
+	const int IsPointInPolygon(const unsigned int numVertices, const Point3d* pVertices) const;
 };
 
-#endif /* POINT_H_ */
+#endif /* Point3d_h */
