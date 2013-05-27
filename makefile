@@ -22,7 +22,7 @@ CXXFLAGS = -c -std=c++11 -O3 -D_USE_MATH_DEFINES -Wall
 
 # Libraries
 LDFLAGS =
-LDLIBS = -L/usr/local/lib -lshp -lalglib
+LDLIBS = -lshp -lalglib
 
 
 # DEFAULT TARGET
