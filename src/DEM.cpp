@@ -47,10 +47,10 @@ DEM::DEM(const GlobalArgs& rGlobalArgs) :
 	// Read in DEM from file
 	if (ext == "asc") {
 		std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
-		ReadDemEsri(filename);
+		ReadEsri(filename);
 	} else if (ext == "csv") {
 		std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
-		ReadDemCsv(filename);
+		ReadCsv(filename);
 	} else {
 		std::stringstream ss;
 		ss	<< "Filetype not supported. Please specify either:\n"
@@ -230,7 +230,7 @@ void DEM::OutputEsriShape(const GlobalArgs& rGlobalArgs) const
 //
 
 // Mutators
-void DEM::ReadDemEsri(const std::string filename)
+void DEM::ReadEsri(const std::string filename)
 {
 	// Open file
 	std::ifstream file(filename.c_str());
@@ -291,7 +291,7 @@ void DEM::ReadDemEsri(const std::string filename)
 	//}
 }
 
-void DEM::ReadDemCsv(const std::string filename)
+void DEM::ReadCsv(const std::string filename)
 {
 	// Open file
 	std::ifstream file(filename.c_str());
@@ -427,7 +427,7 @@ const std::vector<Point3d> DEM::ExpandVertices(std::vector<Point3d>& rVertices, 
 const std::vector<Point3d> DEM::GetSearchPoints(const DEM& rSearchArea, const int numBuffCells) const
 {
 	// Get new DEM vertices
-	std::vector<Point3d> vertices = rSearchArea.GetVertices();
+	std::vector<Point3d> vertices = rSearchArea.mVertices;
 
 	// Expand vertices to include buffer room
 	const double bufferDist = numBuffCells * mCellSize;

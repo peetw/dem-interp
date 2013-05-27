@@ -64,13 +64,12 @@ private:
 	enum PointType2D {XX, XY, XZ, YX, YY, YZ, ZX, ZY, ZZ, XYZ};
 
 	// Mutators
-	void ReadDemEsri(const std::string filename);
-	void ReadDemCsv(const std::string filename);
+	void ReadEsri(const std::string filename);
+	void ReadCsv(const std::string filename);
 	void SetVertices();
 	void CalcRbfModel(const alglib::rbfmodel&);
 
 	// Accessors
-	const std::vector<Point3d> GetVertices() const {return mVertices;}
 	const std::vector<Point3d> ExpandVertices(std::vector<Point3d>& rVertices, const double bufferDist) const;
 	const std::vector<Point3d> GetSearchPoints(const DEM& rSearchArea, const int numBuffCells) const;
 	const alglib::real_1d_array Serialise1D(const std::vector<Point3d>& rSearchPoints, const PointType1D pointType) const;
