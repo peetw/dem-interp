@@ -1,5 +1,4 @@
-#ifndef Point3d_h
-#define Point3d_h
+#pragma once
 
 // System includes
 #include <cstddef>
@@ -49,5 +48,3 @@ struct Point3d {
 	inline const int IsLeftOfLine(const Point3d&, const Point3d&) const;
 	const int IsPointInPolygon(const std::size_t numVertices, const Point3d* const pVertices) const;
 };
-
-#endif /* Point3d_h */

@@ -1,5 +1,4 @@
-#ifndef GlobalArgs_h
-#define GlobalArgs_h
+#pragma once
 
 // System includes
 #include <string>
@@ -54,5 +53,3 @@ private:
 	// Accessors
 	void CheckArgs(char**) const;
 };
-
-#endif /* GlobalArgs_h */
