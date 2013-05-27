@@ -1,13 +1,17 @@
+// Class header
+#include "GlobalArgs.h"
+
 // System includes
-#include <unistd.h>
-#include <getopt.h>
 #include <cstdlib>
-#include <string>
+#include <getopt.h>
 #include <iostream>
 #include <sstream>
+#include <string>
+#include <unistd.h>
 
-// Local includes
-#include "GlobalArgs.h"
+// Third party includes
+
+// Project includes
 
 // Forward declarations
 namespace {	// Anonymous namespace - only visible to current file

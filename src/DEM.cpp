@@ -1,20 +1,24 @@
+// Class header
+#include "DEM.h"
+
 // System includes
-#include <cstddef>
-#include <stdexcept>
-#include <iostream>
-#include <fstream>
-#include <sstream>
-#include <string>
-#include <vector>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
-// Local includes
-#include "DEM.h"
+// Third party includes
+#include <alglib/interpolation.h>
+#include <shapefil.h>
+
+// Project includes
 #include "GlobalArgs.h"
 #include "Point3d.h"
-#include "alglib/interpolation.h"
-#include "shapefil.h"
 
 //
 // PUBLIC

@@ -6,9 +6,11 @@
 #include <string>
 #include <vector>
 
-// Local includes
+// Third party includes
+#include <alglib/interpolation.h>
+
+// Project includes
 #include "Point3d.h"
-#include "alglib/interpolation.h"
 
 // Forward declarations
 class GlobalArgs;

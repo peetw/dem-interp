@@ -1,8 +1,12 @@
+// Class header
+#include "Point3d.h"
+
 // System includes
 #include <cstddef>
 
-// Local includes
-#include "Point3d.h"
+// Third party includes
+
+// Project includes
 
 // Assignment operators
 Point3d& Point3d::operator+=(const Point3d& rhs) {

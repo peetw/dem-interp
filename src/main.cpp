@@ -4,9 +4,11 @@
 #include <exception>
 #include <iostream>
 
-// Local includes
-#include "GlobalArgs.h"
+// Third party includes
+
+// Project includes
 #include "DEM.h"
+#include "GlobalArgs.h"
 
 // Main program
 int main(int argc, char *argv[]) {
