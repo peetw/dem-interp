@@ -409,36 +409,34 @@ const std::vector<Point3d> DEM::ExpandVertices(std::vector<Point3d>& rVertices, 
 	const float ang_rad = (mAngle + 45.f) * M_PI/180.f;
 
 	// Initialise expanded vertices container
-	std::vector<Point3d> new_vertices;
-	Point3d point;
+	std::vector<Point3d> new_vertices(rVertices);
 
 	// Loop through each vertice and add buffer
-	for (std::size_t i = 0; i < rVertices.size()-1; ++i) {
-		point.x = rVertices[i].x + dist*cos(ang_rad + (2-i)*M_PI/2.f);
-		point.y = rVertices[i].y + dist*sin(ang_rad + (2-i)*M_PI/2.f);
-		new_vertices.push_back(point);
+	const std::size_t last_vertice = rVertices.size() - 1;
+	for (std::size_t i = 0; i < last_vertice; ++i) {
+		new_vertices[i].x = rVertices[i].x + dist*cos(ang_rad + (2-i)*M_PI/2.f);
+		new_vertices[i].y = rVertices[i].y + dist*sin(ang_rad + (2-i)*M_PI/2.f);
 	}
 
 	// Close shape and return
-	point.x = rVertices[0].x;
-	point.y = rVertices[0].y;
-	new_vertices.push_back(point);
+	new_vertices[last_vertice].x = rVertices[0].x;
+	new_vertices[last_vertice].y = rVertices[0].y;
 	return new_vertices;
 }
 
 const std::vector<Point3d> DEM::GetSearchPoints(const DEM& rSearchArea, const int numBuffCells) const
 {
-	// Get current DEM vertices
+	// Get new DEM vertices
 	std::vector<Point3d> vertices = rSearchArea.GetVertices();
 
 	// Expand vertices to include buffer room
 	const double bufferDist = numBuffCells * mCellSize;
 	std::vector<Point3d> new_vertices = ExpandVertices(vertices, bufferDist);
 
-	// Loop through DEM and select only those points within search area
+	// Loop through original DEM and select only those points within search area
 	std::vector<Point3d> search_points;
 	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
-		if (it->IsPointInPolygon(new_vertices.size(), new_vertices.data())) {
+		if (it->IsPointInPolygon(new_vertices.size()-1, new_vertices.data())) {
 			search_points.push_back(*it);
 		}
 	}

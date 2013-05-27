@@ -47,7 +47,7 @@ struct Point3d {
 	const double DotProduct(const Point3d&) const;
 	const Point3d CrossProduct(const Point3d&) const;
 	inline const int IsLeftOfLine(const Point3d&, const Point3d&) const;
-	const int IsPointInPolygon(const std::size_t numVertices, const Point3d* pVertices) const;
+	const int IsPointInPolygon(const std::size_t numVertices, const Point3d* const pVertices) const;
 };
 
 #endif /* Point3d_h */

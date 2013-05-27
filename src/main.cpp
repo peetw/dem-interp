@@ -1,5 +1,3 @@
-// TODO: Run program through valgrind
-
 // System includes
 #include <exception>
 #include <iostream>
