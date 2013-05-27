@@ -21,8 +21,8 @@ DEP = .depend
 CXXFLAGS = -c -std=c++11 -O3 -D_USE_MATH_DEFINES -Wall
 
 # Libraries
-LIBPATHS = -L/usr/local/lib
-LIBS = -lshp -lalglib
+LDFLAGS =
+LDLIBS = -L/usr/local/lib -lshp -lalglib
 
 
 # DEFAULT TARGET
@@ -39,7 +39,7 @@ $(MKDIR):
 # CREATE BINARY
 $(BIN): $(CPP_OBJ)
 	@$(RM) $(BIN)
-	$(CXX) $^ $(LIBPATHS) $(LIBS) -o $@
+	$(CXX) $(LDFLAGS) $^ $(LDLIBS) -o $@
 	@echo "\n**** Compiled on: "`date`" ****"
 
 # DETERMINE DEPENDICES
