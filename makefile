@@ -5,14 +5,14 @@ BINDIR = bin
 OUTDIR = out
 
 # Directories to create if not already existant
-MKDIR = $(OBJDIR) $(BINDIR) $(OUTDIR)
+MKDIR := $(OBJDIR) $(BINDIR) $(OUTDIR)
 
 # Binary file
-BIN = $(BINDIR)/DEM_Interp
+BIN := $(BINDIR)/DEM_Interp
 
 # CPP object files
-CPP_SRC = $(wildcard $(SRCDIR)/*.cpp)
-CPP_OBJ = $(patsubst %.cpp,%.o,$(subst $(SRCDIR),$(OBJDIR),$(CPP_SRC)))
+CPP_SRC := $(wildcard $(SRCDIR)/*.cpp)
+CPP_OBJ := $(patsubst %.cpp, %.o, $(subst $(SRCDIR),$(OBJDIR),$(CPP_SRC)))
 
 # Dependency file
 DEP = .depend
