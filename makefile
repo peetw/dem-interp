@@ -1,8 +1,9 @@
 # Main directories
-SRCDIR = src
-OBJDIR = obj
 BINDIR = bin
+DOCDIR = doc
+OBJDIR = obj
 OUTDIR = out
+SRCDIR = src
 
 # Directories to create if not already existant
 MKDIR := $(OBJDIR) $(BINDIR) $(OUTDIR)
@@ -16,6 +17,9 @@ CPP_OBJ := $(patsubst %.cpp, %.o, $(subst $(SRCDIR), $(OBJDIR), $(CPP_SRC)))
 
 # Dependency file
 DEP = .depend
+
+# Doxygen config file
+DOXY_SRC = .doxyfile
 
 # Compiler options
 CXXFLAGS = -c -std=c++11 -O3 -D_USE_MATH_DEFINES -Wall
@@ -31,6 +35,12 @@ all: $(MKDIR) $(BIN)
 # DEBUG TARGET
 debug: CXXFLAGS += -g -DEBUG
 debug: $(MKDIR) $(BIN)
+
+# DOXYGEN TARGET
+doc: $(CPP_SRC) $(DOXY_SRC)
+	mkdir -p $(DOCDIR)
+	doxygen $(DOXY_SRC)
+
 
 # CREATE DIRS
 $(MKDIR):

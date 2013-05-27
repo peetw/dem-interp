@@ -2,5 +2,6 @@
 *.geany
 *.txt
 bin/
+doc/
 obj/
 out/
