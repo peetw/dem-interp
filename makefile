@@ -12,7 +12,7 @@ BIN := $(BINDIR)/DEM_Interp
 
 # CPP object files
 CPP_SRC := $(wildcard $(SRCDIR)/*.cpp)
-CPP_OBJ := $(patsubst %.cpp, %.o, $(subst $(SRCDIR),$(OBJDIR),$(CPP_SRC)))
+CPP_OBJ := $(patsubst %.cpp, %.o, $(subst $(SRCDIR), $(OBJDIR), $(CPP_SRC)))
 
 # Dependency file
 DEP = .depend
