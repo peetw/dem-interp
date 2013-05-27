@@ -50,7 +50,7 @@ private:
 	void SetGlobalArgs(const int argc, char** argv);
 
 	// Accessors
-	const bool IsBadArgs() const;
+	void CheckArgs(char**) const;
 };
 
 #endif /* GlobalArgs_h */

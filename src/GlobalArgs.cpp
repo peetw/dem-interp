@@ -11,7 +11,7 @@
 
 // Forward declarations
 namespace {	// Anonymous namespace - only visible to current file
-	void displayHelp(char** argv);
+	void displayHelp(char** argv, std::string errors);
 }
 
 //
@@ -147,66 +147,68 @@ void GlobalArgs::SetGlobalArgs(const int argc, char** argv)
 				break;
 			case 'h':	// Fall-through is intentional
 			case '?':
-				displayHelp(argv);
+				displayHelp(argv, "");
 				break;
 		}
 		opt = getopt_long(argc, argv, p_opt_string, long_opts, &long_index);
 	}
 
 	// Check that all required arguments have been supplied correctly
-	if (IsBadArgs())
-		displayHelp(argv);
+	CheckArgs(argv);
 }
 
 
 // Accessors
-const bool GlobalArgs::IsBadArgs() const
+void GlobalArgs::CheckArgs(char** argv) const
 {
-	bool is_args_bad = false;
+	bool args_bad = false;
+	std::string err = "";
 
 	// Check filenames
 	if (mInputFile == "") {
-		is_args_bad = true;
-		std::cout << "ERROR: Please enter an input filename (-i)\n";
+		args_bad = true;
+		err += "ERROR: Please enter an input filename (-i)\n";
 	}
 	if (mOutputFile == "") {
-		is_args_bad = true;
-		std::cout << "ERROR: Please enter an output filename (-o)\n";
+		args_bad = true;
+		err += "ERROR: Please enter an output filename (-o)\n";
 	}
 
 	// Check new DEM parameters
 	if (mXllCorner == 0. && mYllCorner == 0.) {
-		is_args_bad = true;
-		std::cout << "ERROR: Please enter valid lower-left co-ordinates (-x, -y)\n";
+		args_bad = true;
+		err += "ERROR: Please enter valid lower-left co-ordinates (-x, -y)\n";
 	}
 	if (mXLength <= 0.) {
-		is_args_bad = true;
-		std::cout << "ERROR: Please enter a valid x-direction length (-l > 0.)\n";
+		args_bad = true;
+		err += "ERROR: Please enter a valid x-direction length (-l > 0.)\n";
 	}
 	if (mYLength <= 0.) {
-		is_args_bad = true;
-		std::cout << "ERROR: Please enter a valid y-direction length (-w > 0.)\n";
+		args_bad = true;
+		err += "ERROR: Please enter a valid y-direction length (-w > 0.)\n";
 	}
 	if (mCellSize <= 0.f) {
-		is_args_bad = true;
-		std::cout << "ERROR: Please enter a valid cellsize (-c > 0.f)\n";
+		args_bad = true;
+		err += "ERROR: Please enter a valid cellsize (-c > 0.f)\n";
 	}
 
 	// Check interpolation coefficients
 	if (mNumBuffCells < 0) {
-		is_args_bad = true;
-		std::cout << "ERROR: Please enter a valid number of buffer cells (-b >= 0)\n";
+		args_bad = true;
+		err += "ERROR: Please enter a valid number of buffer cells (-b >= 0)\n";
 	}
 	if (mRBase <= 0.f) {
-		is_args_bad = true;
-		std::cout << "ERROR: Please enter a valid RBase for the ML-RBF model (-r > 0.f)\n";
+		args_bad = true;
+		err += "ERROR: Please enter a valid RBase for the ML-RBF model (-r > 0.f)\n";
 	}
 	if (mNumLayers <= 0) {
-		is_args_bad = true;
-		std::cout << "ERROR: Please enter a valid number of ML-RBF layers (-n > 0)\n";
+		args_bad = true;
+		err += "ERROR: Please enter a valid number of ML-RBF layers (-n > 0)\n";
 	}
 
-	return is_args_bad;
+	if (args_bad) {
+		displayHelp(argv, err);
+	}
 }
 
 
@@ -214,7 +216,7 @@ const bool GlobalArgs::IsBadArgs() const
 // FREE FUNCTIONS
 //
 namespace {	// Anonymous namespace - only visible to current file
-	void displayHelp(char** argv)
+	void displayHelp(char** argv, std::string errors)
 	{
 		std::cout	<< "\nUSAGE: " << argv[0] << " [OPTIONS]\n\n"
 					<< "OPTIONS:\n"
@@ -233,7 +235,8 @@ namespace {	// Anonymous namespace - only visible to current file
 					<< "  -h, --help\n\tDisplay this message\n\n"
 					<< "NOTES:\n"
 					<< "\tDefault values shown in square brackets\n"
-					<< "\tCSV files should have the following header: \"X\",\"Y\",\"Z\"\n\n";
+					<< "\tCSV files should have the following header: \"X\",\"Y\",\"Z\"\n\n"
+					<< errors << "\n";
 		exit(EXIT_FAILURE);
 	}
 }
