@@ -91,11 +91,6 @@ const Point3d Point3d::CrossProduct(const Point3d& rhs) const
 	return tmp;
 }
 
-inline const int Point3d::IsLeftOfLine(const Point3d& rP0, const Point3d& rP1) const
-{
-	return ((rP1.x - rP0.x) * (y - rP0.y) - (x - rP0.x) * (rP1.y - rP0.y));
-}
-
 const int Point3d::IsPointInPolygon(const std::size_t numVertices, const Point3d* const pVertices) const
 {
 	// See: http://geomalgorithms.com/a03-_inclusion.html

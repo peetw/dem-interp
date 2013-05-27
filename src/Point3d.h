@@ -45,6 +45,12 @@ struct Point3d {
 	static bool CompareDesc(const Point3d&, const Point3d&);
 	const double DotProduct(const Point3d&) const;
 	const Point3d CrossProduct(const Point3d&) const;
-	inline const int IsLeftOfLine(const Point3d&, const Point3d&) const;
+	const int IsLeftOfLine(const Point3d&, const Point3d&) const;
 	const int IsPointInPolygon(const std::size_t numVertices, const Point3d* const pVertices) const;
 };
+
+// Inline functions
+inline const int Point3d::IsLeftOfLine(const Point3d& rP0, const Point3d& rP1) const
+{
+	return ((rP1.x - rP0.x) * (y - rP0.y) - (x - rP0.x) * (rP1.y - rP0.y));
+}

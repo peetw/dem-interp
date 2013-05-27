@@ -53,3 +53,5 @@ private:
 	// Accessors
 	void CheckArgs(char**) const;
 };
+
+// Inline functions
