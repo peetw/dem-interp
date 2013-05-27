@@ -2,6 +2,7 @@
 #define Point3d_h
 
 // System includes
+#include <cstddef>
 
 // Local includes
 
@@ -44,7 +45,7 @@ struct Point3d {
 	const double DotProduct(const Point3d&) const;
 	const Point3d CrossProduct(const Point3d&) const;
 	inline const int IsLeftOfLine(const Point3d&, const Point3d&) const;
-	const int IsPointInPolygon(const unsigned int numVertices, const Point3d* pVertices) const;
+	const int IsPointInPolygon(const std::size_t numVertices, const Point3d* pVertices) const;
 };
 
 #endif /* Point3d_h */

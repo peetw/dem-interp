@@ -1,4 +1,5 @@
 // System includes
+#include <cstddef>
 
 // Local includes
 #include "Point3d.h"
@@ -91,7 +92,7 @@ inline const int Point3d::IsLeftOfLine(const Point3d& rP0, const Point3d& rP1) c
 	return ((rP1.x - rP0.x) * (y - rP0.y) - (x - rP0.x) * (rP1.y - rP0.y));
 }
 
-const int Point3d::IsPointInPolygon(const unsigned int numVertices, const Point3d* pVertices) const
+const int Point3d::IsPointInPolygon(const std::size_t numVertices, const Point3d* pVertices) const
 {
 	// See: http://geomalgorithms.com/a03-_inclusion.html
 
@@ -99,7 +100,7 @@ const int Point3d::IsPointInPolygon(const unsigned int numVertices, const Point3
 	int wn = 0;
 
 	// Loop through all edges of the polygon
-	for (unsigned int i = 0; i < numVertices; ++i) {
+	for (std::size_t i = 0; i < numVertices; ++i) {
 		if (pVertices[i].y <= y) {
 			if (pVertices[i+1].y > y)
 				if (IsLeftOfLine(pVertices[i], pVertices[i+1]) > 0)

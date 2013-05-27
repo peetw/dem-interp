@@ -24,10 +24,10 @@ public:
 	const double XLength() const {return mXLength;}
 	const double YLength() const {return mYLength;}
 	const float CellSize() const {return mCellSize;}
-	const unsigned int NumBuffCells() const {return mNumBuffCells;}
+	const int NumBuffCells() const {return mNumBuffCells;}
 	const bool UseQNN() const {return mUseQNN;}
 	const float RBase() const {return mRBase;}
-	const unsigned int NumLayers() const {return mNumLayers;}
+	const int NumLayers() const {return mNumLayers;}
 
 	const std::string GetSummary() const;
 	const std::string GetInputFileExt() const;
@@ -41,10 +41,10 @@ private:
 	double mXLength;
 	double mYLength;
 	float mCellSize;
-	unsigned int mNumBuffCells;
+	int mNumBuffCells;
 	bool mUseQNN;
 	float mRBase;
-	unsigned int mNumLayers;
+	int mNumLayers;
 
 	// Mutators
 	void SetGlobalArgs(const int argc, char** argv);

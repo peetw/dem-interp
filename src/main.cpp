@@ -1,4 +1,3 @@
-// TODO: Refactor uints to int and size_t
 // TODO: Run program through valgrind
 
 // System includes

@@ -2,6 +2,7 @@
 #define DEM_h
 
 // System includes
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -42,12 +43,11 @@ public:
 	const DEM Interp(const GlobalArgs& rGlobalArgs) const;
 	void OutputCsv(const GlobalArgs& rGlobalArgs) const;
 	void OutputDivast(const GlobalArgs& rGlobalArgs) const;
-	void OutputEsriGrid(const GlobalArgs& rGlobalArgs) const;
 	void OutputEsriShape(const GlobalArgs& rGlobalArgs) const;
 private:
 	// Member variables
-	unsigned int mNumCols;
-	unsigned int mNumRows;
+	std::size_t mNumCols;
+	std::size_t mNumRows;
 	double mXllCorner;
 	double mYllCorner;
 	double mXLength;
@@ -71,11 +71,11 @@ private:
 	// Accessors
 	const std::vector<Point3d> GetVertices() const {return mVertices;}
 	const std::vector<Point3d> ExpandVertices(std::vector<Point3d>& rVertices, const double bufferDist) const;
-	const std::vector<Point3d> GetSearchPoints(const DEM& rSearchArea, const unsigned int numBuffCells) const;
+	const std::vector<Point3d> GetSearchPoints(const DEM& rSearchArea, const int numBuffCells) const;
 	const alglib::real_1d_array Serialise1D(const std::vector<Point3d>& rSearchPoints, const PointType1D pointType) const;
 	const alglib::real_2d_array Serialise2D(const std::vector<Point3d>& rSearchPoints, const PointType2D pointType) const;
 	const std::vector<Point3d> Unserialise(alglib::real_2d_array& rArray) const;
-	const alglib::rbfmodel BuildRbfModel(const std::vector<Point3d>& rSearchPoints, const bool useQNN, const float rBase, const unsigned int numLayers) const;
+	const alglib::rbfmodel BuildRbfModel(const std::vector<Point3d>& rSearchPoints, const bool useQNN, const float rBase, const int numLayers) const;
 };
 
 #endif /* DEM_h */

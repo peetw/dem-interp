@@ -1,4 +1,5 @@
 // System includes
+#include <cstddef>
 #include <stdexcept>
 #include <iostream>
 #include <fstream>
@@ -189,10 +190,10 @@ void DEM::OutputEsriShape(const GlobalArgs& rGlobalArgs) const
 	std::cout << "\nOutputting DEM shapefile to:\n\t\"" << filename << ".shp\"\n";
 
 	// Store DEM vertices in plain arrays
-	const unsigned int num_vertices = mVertices.size();
+	const std::size_t num_vertices = mVertices.size();
 	double x_vertices[num_vertices];
 	double y_vertices[num_vertices];
-	for (unsigned int i = 0; i < num_vertices; ++i) {
+	for (std::size_t i = 0; i < num_vertices; ++i) {
 		x_vertices[i] = mVertices[i].x;
 		y_vertices[i] = mVertices[i].y;
 	}
@@ -260,14 +261,14 @@ void DEM::ReadDemEsri(const std::string filename)
 	SetVertices();
 
 	// Read elevations
-	for (unsigned int i = 0; i < mNumRows; ++i) {
+	for (std::size_t i = 0; i < mNumRows; ++i) {
 		// Get line
 		std::string line;
 		getline(file, line);
 		std::istringstream iss(line);
 
 		// Read in values from line
-		for (unsigned int j = 0; j < mNumCols; ++j) {
+		for (std::size_t j = 0; j < mNumCols; ++j) {
 			// Store point in vector
 			Point3d point;
 			point.x = mXllCorner + j*mCellSize;
@@ -356,14 +357,14 @@ void DEM::CalcRbfModel(const alglib::rbfmodel& rModel)
 		// Get list of x co-ordinates
 		alglib::real_1d_array x_vals;
 		x_vals.setlength(mNumCols);
-		for (unsigned int i = 0; i < mNumCols; ++i) {
+		for (std::size_t i = 0; i < mNumCols; ++i) {
 			x_vals[i] = mXllCorner + i*mCellSize;
 		}
 
 		// Get list of y co-ordinates
 		alglib::real_1d_array y_vals;
 		y_vals.setlength(mNumRows);
-		for (unsigned int i = 0; i < mNumRows; ++i) {
+		for (std::size_t i = 0; i < mNumRows; ++i) {
 			y_vals[i] = mYllCorner + i*mCellSize;
 		}
 
@@ -378,8 +379,8 @@ void DEM::CalcRbfModel(const alglib::rbfmodel& rModel)
 		const float ang_rad = mAngle * M_PI/180.f;
 
 		// Loop over each point and interpolate elevation
-		for (unsigned int i = 0; i < mNumRows; ++i) {
-			for (unsigned int j = 0; j < mNumCols; ++j) {
+		for (std::size_t i = 0; i < mNumRows; ++i) {
+			for (std::size_t j = 0; j < mNumCols; ++j) {
 				// Calculate current position
 				const double xPos = mXllCorner + i*mCellSize*cos(M_PI/2.f+ang_rad) + j*mCellSize*cos(ang_rad);
 				const double yPos = mYllCorner + i*mCellSize*sin(M_PI/2.f-ang_rad) + j*mCellSize*sin(ang_rad);
@@ -408,7 +409,7 @@ const std::vector<Point3d> DEM::ExpandVertices(std::vector<Point3d>& rVertices, 
 	Point3d point;
 
 	// Loop through each vertice and add buffer
-	for (unsigned int i = 0; i < rVertices.size()-1; ++i) {
+	for (std::size_t i = 0; i < rVertices.size()-1; ++i) {
 		point.x = rVertices[i].x + dist*cos(ang_rad + (2-i)*M_PI/2.f);
 		point.y = rVertices[i].y + dist*sin(ang_rad + (2-i)*M_PI/2.f);
 		new_vertices.push_back(point);
@@ -421,7 +422,7 @@ const std::vector<Point3d> DEM::ExpandVertices(std::vector<Point3d>& rVertices, 
 	return new_vertices;
 }
 
-const std::vector<Point3d> DEM::GetSearchPoints(const DEM& rSearchArea, const unsigned int numBuffCells) const
+const std::vector<Point3d> DEM::GetSearchPoints(const DEM& rSearchArea, const int numBuffCells) const
 {
 	// Get current DEM vertices
 	std::vector<Point3d> vertices = rSearchArea.GetVertices();
@@ -509,8 +510,8 @@ const std::vector<Point3d> DEM::Unserialise(alglib::real_2d_array& rArray) const
 	std::vector<Point3d> points;
 
 	// Convert from alglib format back into Point3d vector
-	for (unsigned int i = 0; i < rArray.rows(); ++i) {
-		for (unsigned int j = 0; j < rArray.cols(); ++j) {
+	for (std::size_t i = 0; i < (std::size_t)rArray.rows(); ++i) {
+		for (std::size_t j = 0; j < (std::size_t)rArray.cols(); ++j) {
 			Point3d point;
 			point.x = mXllCorner + j*mCellSize;
 			point.y = mYllCorner + i*mCellSize;
@@ -524,7 +525,7 @@ const std::vector<Point3d> DEM::Unserialise(alglib::real_2d_array& rArray) const
 }
 
 const alglib::rbfmodel DEM::BuildRbfModel(const std::vector<Point3d>& rSearchPoints, const bool useQNN,
-	const float rBase, const unsigned int numLayers) const
+	const float rBase, const int numLayers) const
 {
 	// Initialise 2D model with scalar point values
 	alglib::rbfmodel model;
