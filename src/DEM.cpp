@@ -129,10 +129,10 @@ const DEM DEM::Interp(const GlobalArgs& rGlobalArgs) const
 	}
 
 	// Create radial basis function model from old DEM
-	const alglib::rbfmodel model = BuildRbfModel(search_points, rGlobalArgs.UseQNN(), rGlobalArgs.RBase(), rGlobalArgs.NumLayers());
+	new_dem.mModel = BuildRbfModel(search_points, rGlobalArgs.UseQNN(), rGlobalArgs.RBase(), rGlobalArgs.NumLayers());
 
 	// Use model to determine elevations in new DEM
-	new_dem.CalcRbfModel(model);
+	new_dem.mPoints = new_dem.CalcRbfModel();
 
 	// Display new DEM statistics
 	std::cout << "\nNew DEM statistics:\n" << new_dem.GetSummary() << "\n";
@@ -170,8 +170,21 @@ void DEM::OutputCsv(const GlobalArgs& rGlobalArgs) const
 
 void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
 {
-	// Open output file
-	const std::string filename = "out/" + rGlobalArgs.OutputFilename() + ".dat";
+	// Create temporary DEM and convert degrees to radians
+	DEM tmp = (*this);
+	const float ang_rad = mAngle * M_PI/180.f;
+
+	// Get X direction side centered positions
+	tmp.mXllCorner -= .5f * mCellSize * cos(ang_rad);
+	tmp.mYllCorner -= .5f * mCellSize * sin(ang_rad);
+	tmp.mNumCols = mNumCols + 1;
+	tmp.mNumRows = mNumRows;
+
+	// Get X direction elevations
+	tmp.mPoints = tmp.CalcRbfModel();
+
+	// Open X direction output file
+	std::string filename = "out/" + rGlobalArgs.OutputFilename() + "_X.dat";
 	std::ofstream file(filename.c_str());
 
 	// Check file
@@ -182,7 +195,35 @@ void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
 		std::cout << "\nOutputting DEM points to:\n\t\"" << filename << "\"\n";
 	}
 
-	// Output elevations
+	// Output X direction elevations
+	for (std::size_t i = 0; i < tmpm.NumRows; ++i) {
+		for (std::size_t j = 0; j < tmp.mNumCols; ++j) {
+			;
+		}
+	}
+
+	// Get Y direction side centered positions
+	tmp.mXllCorner -= .5f*mCellSize*sin(ang_rad);
+	tmp.mYllCorner -= .5f*mCellSize*cos(ang_rad);
+	tmp.mNumCols = mNumCols;
+	tmp.mNumRows = mNumRows + 1;
+
+	// Get Y direction elevations
+	tmp.mPoints = tmp.CalcRbfModel();
+
+	// Open Y direction output file
+	filename = "out/" + rGlobalArgs.OutputFilename() + "_Y.dat";
+	file.open(filename.c_str());
+
+	// Check file
+	if (!file.is_open()) {
+		std::string err = "Unable to open output file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
+	} else {
+		std::cout << "\nOutputting DEM points to:\n\t\"" << filename << "\"\n";
+	}
+
+	// Output Y direction elevations
 }
 
 void DEM::OutputEsriShape(const GlobalArgs& rGlobalArgs) const
@@ -354,52 +395,6 @@ void DEM::SetVertices()
 	mVertices.push_back(point);
 }
 
-void DEM::CalcRbfModel(const alglib::rbfmodel& rModel)
-{
-	// Check if points are on cartesian grid
-	if (fmodf(mAngle, 90.f) == 0.f) {
-		// Get list of x co-ordinates
-		alglib::real_1d_array x_vals;
-		x_vals.setlength(mNumCols);
-		for (std::size_t i = 0; i < mNumCols; ++i) {
-			x_vals[i] = mXllCorner + i*mCellSize;
-		}
-
-		// Get list of y co-ordinates
-		alglib::real_1d_array y_vals;
-		y_vals.setlength(mNumRows);
-		for (std::size_t i = 0; i < mNumRows; ++i) {
-			y_vals[i] = mYllCorner + i*mCellSize;
-		}
-
-		// Use model to calculate new values at each grid point
-		alglib::real_2d_array interp_values;
-		alglib::rbfgridcalc2(rModel, x_vals, mNumCols, y_vals, mNumRows, interp_values);
-
-		// Convert data back from alglib format to vector of points and store
-		mPoints = Unserialise(interp_values);
-	} else {
-		// Convert angle to radians
-		const float ang_rad = mAngle * M_PI/180.f;
-
-		// Loop over each point and interpolate elevation
-		for (std::size_t i = 0; i < mNumRows; ++i) {
-			for (std::size_t j = 0; j < mNumCols; ++j) {
-				// Calculate current position
-				const double xPos = mXllCorner + i*mCellSize*cos(M_PI/2.f+ang_rad) + j*mCellSize*cos(ang_rad);
-				const double yPos = mYllCorner + i*mCellSize*sin(M_PI/2.f-ang_rad) + j*mCellSize*sin(ang_rad);
-
-				// Get elevation from RBF model
-				const double elev = alglib::rbfcalc2(rModel, xPos, yPos);
-
-				// Store point in vector
-				Point3d point(xPos, yPos, elev);
-				mPoints.push_back(point);
-			}
-		}
-	}
-}
-
 
 // Accessors
 const std::vector<Point3d> DEM::ExpandVertices(std::vector<Point3d>& rVertices, const double bufferDist) const
@@ -548,4 +543,53 @@ const alglib::rbfmodel DEM::BuildRbfModel(const std::vector<Point3d>& rSearchPoi
 	alglib::rbfreport report;
 	alglib::rbfbuildmodel(model, report);
 	return model;
+}
+
+const std::vector<Point3d> DEM::CalcRbfModel() const
+{
+	std::vector<Point3d> points;
+
+	// Check if points are on cartesian grid
+	if (fmodf(mAngle, 90.f) == 0.f) {
+		// Get list of x co-ordinates
+		alglib::real_1d_array x_vals;
+		x_vals.setlength(mNumCols);
+		for (std::size_t i = 0; i < mNumCols; ++i) {
+			x_vals[i] = mXllCorner + i*mCellSize;
+		}
+
+		// Get list of y co-ordinates
+		alglib::real_1d_array y_vals;
+		y_vals.setlength(mNumRows);
+		for (std::size_t i = 0; i < mNumRows; ++i) {
+			y_vals[i] = mYllCorner + i*mCellSize;
+		}
+
+		// Use model to calculate new values at each grid point
+		alglib::real_2d_array interp_values;
+		alglib::rbfgridcalc2(mModel, x_vals, mNumCols, y_vals, mNumRows, interp_values);
+
+		// Convert data back from alglib format to vector of points and store
+		points = Unserialise(interp_values);
+	} else {
+		// Convert angle to radians
+		const float ang_rad = mAngle * M_PI/180.f;
+
+		// Loop over each point and interpolate elevation
+		for (std::size_t i = 0; i < mNumRows; ++i) {
+			for (std::size_t j = 0; j < mNumCols; ++j) {
+				// Calculate current position
+				const double xPos	= mXllCorner + i*mCellSize*cos(M_PI/2.f+ang_rad) + j*mCellSize*cos(ang_rad);
+				const double yPos	= mYllCorner + i*mCellSize*sin(M_PI/2.f-ang_rad) + j*mCellSize*sin(ang_rad);
+
+				// Get elevation from RBF model
+				const double elev = alglib::rbfcalc2(mModel, xPos, yPos);
+
+				// Store point in vector
+				Point3d point(xPos, yPos, elev);
+				points.push_back(point);
+			}
+		}
+	}
+	return points;
 }

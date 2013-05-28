@@ -58,6 +58,7 @@ private:
 	float mAngle;
 	std::vector<Point3d> mPoints;
 	std::vector<Point3d> mVertices;
+	alglib::rbfmodel mModel;
 
 	// Enums
 	enum PointType1D {X, Y, Z};
@@ -67,7 +68,6 @@ private:
 	void ReadEsri(const std::string filename);
 	void ReadCsv(const std::string filename);
 	void SetVertices();
-	void CalcRbfModel(const alglib::rbfmodel&);
 
 	// Accessors
 	const std::vector<Point3d> ExpandVertices(std::vector<Point3d>& rVertices, const double bufferDist) const;
@@ -76,6 +76,7 @@ private:
 	const alglib::real_2d_array Serialise2D(const std::vector<Point3d>& rSearchPoints, const PointType2D pointType) const;
 	const std::vector<Point3d> Unserialise(alglib::real_2d_array& rArray) const;
 	const alglib::rbfmodel BuildRbfModel(const std::vector<Point3d>& rSearchPoints, const bool useQNN, const float rBase, const int numLayers) const;
+	const std::vector<Point3d> CalcRbfModel() const;
 };
 
 // Inline functions

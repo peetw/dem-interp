@@ -27,6 +27,9 @@ int main(int argc, char *argv[]) {
 		// Output interpolated DEM to csv file
 		interp.OutputCsv(global_args);
 
+		// Output interpolated DEM to DIVAST X/Y files
+		interp.OutputDivast(global_args);
+
 		// Output interpolated DEM to ESRI shape file
 		interp.OutputEsriShape(global_args);
 	} catch (std::exception& e) {
