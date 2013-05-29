@@ -174,15 +174,6 @@ void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
 	DEM tmp = (*this);
 	const float ang_rad = mAngle * M_PI/180.f;
 
-	// Get X direction side centered positions
-	tmp.mXllCorner -= .5f * mCellSize * cos(ang_rad);
-	tmp.mYllCorner -= .5f * mCellSize * sin(ang_rad);
-	tmp.mNumCols = mNumCols + 1;
-	tmp.mNumRows = mNumRows;
-
-	// Get X direction elevations
-	tmp.mPoints = tmp.CalcRbfModel();
-
 	// Open X direction output file
 	std::string filename = "out/" + rGlobalArgs.OutputFilename() + "_X.dat";
 	std::ofstream file(filename.c_str());
@@ -195,21 +186,26 @@ void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
 		std::cout << "\nOutputting DEM points to:\n\t\"" << filename << "\"\n";
 	}
 
-	// Output X direction elevations
-	for (std::size_t i = 0; i < tmpm.NumRows; ++i) {
-		for (std::size_t j = 0; j < tmp.mNumCols; ++j) {
-			;
-		}
-	}
+	// Get X direction side centered positions
+	tmp.mXllCorner -= .5f * mCellSize * cos(ang_rad);
+	tmp.mYllCorner -= .5f * mCellSize * sin(ang_rad);
+	tmp.mNumCols = mNumCols + 1;
+	tmp.mNumRows = mNumRows;
 
-	// Get Y direction side centered positions
-	tmp.mXllCorner -= .5f*mCellSize*sin(ang_rad);
-	tmp.mYllCorner -= .5f*mCellSize*cos(ang_rad);
-	tmp.mNumCols = mNumCols;
-	tmp.mNumRows = mNumRows + 1;
-
-	// Get Y direction elevations
+	// Get X direction elevations
 	tmp.mPoints = tmp.CalcRbfModel();
+
+	// Output X direction elevations (depth below datum)
+	file.setf(std::ios::fixed,std::ios::floatfield);
+	file.precision(2);
+	for (std::size_t i = 0; i < tmp.mNumRows; ++i) {
+		for (std::size_t j = 0; j < tmp.mNumCols; ++j) {
+			const std::size_t idx = i*tmp.mNumCols + j;
+			file << -1.*tmp.mPoints[idx].z << " ";
+		}
+		file << "\n";
+	}
+	file.close();
 
 	// Open Y direction output file
 	filename = "out/" + rGlobalArgs.OutputFilename() + "_Y.dat";
@@ -223,7 +219,25 @@ void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
 		std::cout << "\nOutputting DEM points to:\n\t\"" << filename << "\"\n";
 	}
 
-	// Output Y direction elevations
+	// Get Y direction side centered positions
+	tmp.mXllCorner -= .5f * mCellSize * sin(ang_rad);
+	tmp.mYllCorner -= .5f * mCellSize * cos(ang_rad);
+	tmp.mNumCols = mNumCols;
+	tmp.mNumRows = mNumRows + 1;
+
+	// Get Y direction elevations
+	tmp.mPoints = tmp.CalcRbfModel();
+
+	// Output Y direction elevations (depth below datum)
+	file.setf(std::ios::fixed,std::ios::floatfield);
+	file.precision(2);
+	for (std::size_t i = 0; i < tmp.mNumRows; ++i) {
+		for (std::size_t j = 0; j < tmp.mNumCols; ++j) {
+			const std::size_t idx = i*tmp.mNumCols + j;
+			file << -1.*tmp.mPoints[idx].z << " ";
+		}
+		file << "\n";
+	}
 }
 
 void DEM::OutputEsriShape(const GlobalArgs& rGlobalArgs) const
@@ -579,8 +593,8 @@ const std::vector<Point3d> DEM::CalcRbfModel() const
 		for (std::size_t i = 0; i < mNumRows; ++i) {
 			for (std::size_t j = 0; j < mNumCols; ++j) {
 				// Calculate current position
-				const double xPos	= mXllCorner + i*mCellSize*cos(M_PI/2.f+ang_rad) + j*mCellSize*cos(ang_rad);
-				const double yPos	= mYllCorner + i*mCellSize*sin(M_PI/2.f-ang_rad) + j*mCellSize*sin(ang_rad);
+				const double xPos = mXllCorner + i*mCellSize*cos(M_PI/2.f+ang_rad) + j*mCellSize*cos(ang_rad);
+				const double yPos = mYllCorner + i*mCellSize*sin(M_PI/2.f-ang_rad) + j*mCellSize*sin(ang_rad);
 
 				// Get elevation from RBF model
 				const double elev = alglib::rbfcalc2(mModel, xPos, yPos);
