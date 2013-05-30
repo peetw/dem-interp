@@ -17,6 +17,9 @@ class GlobalArgs;
 // Class declaration
 class DEM {
 public:
+	// Enums
+	enum DemType {TYPE_DEM, TYPE_XS};
+
 	// Constructors
 	DEM() :
 		mNumCols(0),
@@ -30,21 +33,22 @@ public:
 		mAngle(0.f),
 		mPoints(),
 		mVertices() {}
-	DEM(const GlobalArgs& rGlobalArgs);
+	DEM(const GlobalArgs& rGlobalArgs, const DemType demType);
 
 	// Destructors
 	//~DEM();
 
 	// Mutators
+	void MergeXS(const DEM& rhs);
 	void SortAscByXYZ();
 	void SortDescByXYZ();
 
 	// Accessors
 	const std::string GetSummary() const;
 	const DEM Interp(const GlobalArgs& rGlobalArgs) const;
-	void OutputCsv(const GlobalArgs& rGlobalArgs) const;
-	void OutputDivast(const GlobalArgs& rGlobalArgs) const;
-	void OutputEsriShape(const GlobalArgs& rGlobalArgs) const;
+	void OutputCsv(std::string filename) const;
+	void OutputDivast(const std::string baseFilename) const;
+	void OutputEsriShape(std::string filename) const;
 private:
 	// Member variables
 	std::size_t mNumCols;
@@ -67,14 +71,15 @@ private:
 	// Mutators
 	void ReadEsri(const std::string filename);
 	void ReadCsv(const std::string filename);
-	void SetVertices();
+	void ReadCsvXS(const std::string filename);
+	void SetVerticesRect();
+	void InterpXS(const GlobalArgs& rGlobalArgs);
 
 	// Accessors
-	const std::vector<Point3d> ExpandVertices(std::vector<Point3d>& rVertices, const double bufferDist) const;
 	const std::vector<Point3d> GetSearchPoints(const DEM& rSearchArea, const int numBuffCells) const;
 	const alglib::real_1d_array Serialise1D(const std::vector<Point3d>& rSearchPoints, const PointType1D pointType) const;
 	const alglib::real_2d_array Serialise2D(const std::vector<Point3d>& rSearchPoints, const PointType2D pointType) const;
-	const std::vector<Point3d> Unserialise(alglib::real_2d_array& rArray) const;
+	const std::vector<Point3d> Unserialise(const alglib::real_2d_array& rArray) const;
 	const alglib::rbfmodel BuildRbfModel(const std::vector<Point3d>& rSearchPoints, const bool useQNN, const float rBase, const int numLayers) const;
 	const std::vector<Point3d> CalcRbfModel() const;
 };

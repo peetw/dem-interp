@@ -75,19 +75,22 @@ bool Point3d::CompareDesc(const Point3d& lhs, const Point3d& rhs)
 	return lhs.z > rhs.z;
 }
 
-const double Point3d::DotProduct(const Point3d& rhs) const
-{
-	double tmp;
-	tmp = x*rhs.x + y*rhs.y + z*rhs.z;
-	return tmp;
-}
-
 const Point3d Point3d::CrossProduct(const Point3d& rhs) const
 {
 	Point3d tmp;
 	tmp.x = y*rhs.z - z*rhs.y;
 	tmp.y = z*rhs.x - x*rhs.z;
 	tmp.z = x*rhs.y - y*rhs.x;
+	return tmp;
+}
+
+const Point3d Point3d::Normalize() const
+{
+	const double mag = Magnitude();
+	Point3d tmp;
+	tmp.x = x / mag;
+	tmp.y = y / mag;
+	tmp.z = z / mag;
 	return tmp;
 }
 

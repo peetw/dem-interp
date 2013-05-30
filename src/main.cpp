@@ -16,22 +16,30 @@ int main(int argc, char *argv[]) {
 		GlobalArgs global_args(argc, argv);
 
 		// Read in DEM from file
-		DEM dem(global_args);
+		DEM dem(global_args, DEM::TYPE_DEM);
 
-		// Interpolate new DEM using specified options
+		// Read in cross-sections and merge into DEM
+		if (global_args.UseXS()) {
+			DEM xs(global_args, DEM::TYPE_XS);
+			xs.OutputEsriShape(global_args.XSFilename());
+			xs.OutputCsv(global_args.XSFilename());
+			dem.MergeXS(xs);
+		}
+
+		 //Interpolate new DEM using specified options
 		DEM interp = dem.Interp(global_args);
 
 		// Sort new DEM by X co-ordinates
 		interp.SortAscByXYZ();
 
 		// Output interpolated DEM to csv file
-		interp.OutputCsv(global_args);
+		interp.OutputCsv(global_args.OutputFilename());
 
 		// Output interpolated DEM to DIVAST X/Y files
-		interp.OutputDivast(global_args);
+		interp.OutputDivast(global_args.OutputFilename());
 
 		// Output interpolated DEM to ESRI shape file
-		interp.OutputEsriShape(global_args);
+		interp.OutputEsriShape(global_args.OutputFilename());
 	} catch (std::exception& e) {
 		std::cout << "\n\nERROR:\t" << e.what() << "\n\n";
 	}

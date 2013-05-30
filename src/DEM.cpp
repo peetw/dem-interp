@@ -3,6 +3,7 @@
 
 // System includes
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
 #include <fstream>
@@ -20,12 +21,18 @@
 #include "GlobalArgs.h"
 #include "Point3d.h"
 
+// Forward declarations
+namespace {	// Anonymous namespace - only visible to current file
+	const std::string basenameLinux(std::string filename);
+	const std::vector<Point3d> ExpandVertices(const std::vector<Point3d>& rVertices, const double bufferDist);
+}
+
 //
 // PUBLIC
 //
 
 // Constructors
-DEM::DEM(const GlobalArgs& rGlobalArgs) :
+DEM::DEM(const GlobalArgs& rGlobalArgs, const DemType demType) :
 	mNumCols(0),
 	mNumRows(0),
 	mXllCorner(0.),
@@ -36,40 +43,71 @@ DEM::DEM(const GlobalArgs& rGlobalArgs) :
 	mNoData(0.f),
 	mAngle(0.f),
 	mPoints(),
-	mVertices()
+	mVertices(),
+	mModel()
 {
-	// Get input filename
-	const std::string filename = rGlobalArgs.InputFilename();
-
-	// Check file type
-	std::string ext = rGlobalArgs.GetInputFileExt();
-
 	// Read in DEM from file
-	if (ext == "asc") {
-		std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
-		ReadEsri(filename);
-	} else if (ext == "csv") {
-		std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
-		ReadCsv(filename);
-	} else {
-		std::stringstream ss;
-		ss	<< "Filetype not supported. Please specify either:\n"
-			<< "\tESRI grid *.asc file\n"
-			<< "\tXYZ *.csv file";
-		throw std::runtime_error(ss.str());
+	if (demType == TYPE_DEM) {
+		const std::string filename = rGlobalArgs.InputFilename();
+
+		// Check file type
+		const std::string ext = rGlobalArgs.GetInputFileExt();
+		if (ext == "asc") {
+			std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
+			ReadEsri(filename);
+		} else if (ext == "csv") {
+			std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
+			ReadCsv(filename);
+		} else {
+			std::stringstream ss;
+			ss	<< "Filetype not supported. Please specify either:\n"
+				<< "\tESRI grid *.asc file\n"
+				<< "\tXYZ *.csv file";
+			throw std::runtime_error(ss.str());
+		}
+		// Check DEM validity
+		if (mPoints.empty()) {
+			std::string err = "No valid points found in \"" + filename + "\"";
+			throw std::runtime_error(err.c_str());
+		} else {
+			std::cout << "\nDEM statistics:\n" << GetSummary() << "\n";
+		}
 	}
 
-	// Check DEM validity
-	if (mPoints.empty()) {
-		std::string err = "No valid points found in \"" + filename + "\"";
-		throw std::runtime_error(err.c_str());
-	} else {
-		std::cout << "\nDEM statistics:\n" << GetSummary() << "\n";
+	// Read in cross-section points
+	if (demType == TYPE_XS) {
+		// Get input filename
+		const std::string filename = rGlobalArgs.XSFilename();
+		std::cout << "\nReading XS from:\n\t\"" << filename << "\"\n";
+		ReadCsvXS(filename);
+		InterpXS(rGlobalArgs);
+		std::cout << "\nInterpolated XS statistics:\n" << GetSummary() << "\n";
 	}
 }
 
 
 // Mutators
+void DEM::MergeXS(const DEM& xs)
+{
+	// Remove any old points within or near cross-sections polygon
+	const double bufferDist = 1 * mCellSize;
+	std::vector<Point3d> vertices = ExpandVertices(xs.mVertices, bufferDist);
+	auto it = mPoints.begin();
+	while (it != mPoints.end()) {
+		if (it->IsPointInPolygon(vertices.size()-1, vertices.data())) {
+			it = mPoints.erase(it);
+		} else {
+			++it;
+		}
+	}
+
+	// Add XS points to DEM
+	for (auto it = xs.mPoints.begin(); it != xs.mPoints.end(); ++it) {
+		mPoints.push_back(*it);
+	}
+	std::cout << "\nDEM statistics (overlapping XS points replaced):\n" << GetSummary() << "\n";
+}
+
 void DEM::SortAscByXYZ()
 {
 	std::cout << "\nSorting DEM by XYZ (ascending)\n";
@@ -117,7 +155,7 @@ const DEM DEM::Interp(const GlobalArgs& rGlobalArgs) const
 	new_dem.mNoData = mNoData;
 
 	// Find vertices of new DEM
-	new_dem.SetVertices();
+	new_dem.SetVerticesRect();
 
 	// Get old DEM points within and around new DEM
 	std::vector<Point3d> search_points = GetSearchPoints(new_dem, rGlobalArgs.NumBuffCells());
@@ -141,10 +179,10 @@ const DEM DEM::Interp(const GlobalArgs& rGlobalArgs) const
 	return new_dem;
 }
 
-void DEM::OutputCsv(const GlobalArgs& rGlobalArgs) const
+void DEM::OutputCsv(std::string filename) const
 {
 	// Open output file
-	const std::string filename = "out/" + rGlobalArgs.OutputFilename() + ".csv";
+	filename = "out/" + basenameLinux(filename) + ".csv";
 	std::ofstream file(filename.c_str());
 
 	// Check file
@@ -152,12 +190,12 @@ void DEM::OutputCsv(const GlobalArgs& rGlobalArgs) const
 		std::string err = "Unable to open output file \"" + filename + "\"";
 		throw std::runtime_error(err.c_str());
 	} else {
-		std::cout << "\nOutputting DEM points to:\n\t\"" << filename << "\"\n";
+		std::cout << "\nOutputting points to:\n\t\"" << filename << "\"\n";
 	}
 
 	// Write header
 	file << "\"X\",\"Y\",\"Z\"\n";
-	file.setf(std::ios::fixed,std::ios::floatfield);
+	file.setf(std::ios::fixed, std::ios::floatfield);
 	file.precision(2);
 
 	// Output elevations
@@ -168,14 +206,14 @@ void DEM::OutputCsv(const GlobalArgs& rGlobalArgs) const
 	}
 }
 
-void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
+void DEM::OutputDivast(const std::string baseFilename) const
 {
 	// Create temporary DEM and convert degrees to radians
 	DEM tmp = (*this);
 	const float ang_rad = mAngle * M_PI/180.f;
 
 	// Open X direction output file
-	std::string filename = "out/" + rGlobalArgs.OutputFilename() + "_X.dat";
+	std::string filename = "out/" + basenameLinux(baseFilename) + "_X.dat";
 	std::ofstream file(filename.c_str());
 
 	// Check file
@@ -183,7 +221,7 @@ void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
 		std::string err = "Unable to open output file \"" + filename + "\"";
 		throw std::runtime_error(err.c_str());
 	} else {
-		std::cout << "\nOutputting DEM points to:\n\t\"" << filename << "\"\n";
+		std::cout << "\nOutputting points to:\n\t\"" << filename << "\"\n";
 	}
 
 	// Get X direction side centered positions
@@ -208,7 +246,7 @@ void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
 	file.close();
 
 	// Open Y direction output file
-	filename = "out/" + rGlobalArgs.OutputFilename() + "_Y.dat";
+	filename = "out/" + basenameLinux(baseFilename) + "_Y.dat";
 	file.open(filename.c_str());
 
 	// Check file
@@ -216,7 +254,7 @@ void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
 		std::string err = "Unable to open output file \"" + filename + "\"";
 		throw std::runtime_error(err.c_str());
 	} else {
-		std::cout << "\nOutputting DEM points to:\n\t\"" << filename << "\"\n";
+		std::cout << "\nOutputting points to:\n\t\"" << filename << "\"\n";
 	}
 
 	// Get Y direction side centered positions
@@ -240,13 +278,13 @@ void DEM::OutputDivast(const GlobalArgs& rGlobalArgs) const
 	}
 }
 
-void DEM::OutputEsriShape(const GlobalArgs& rGlobalArgs) const
+void DEM::OutputEsriShape(std::string filename) const
 {
 	// Open output shapefile
-	std::string filename = "out/" + rGlobalArgs.OutputFilename() + "_Extent";
+	filename = "out/" + basenameLinux(filename) + "_Extent";
 	SHPHandle shp_handle = SHPCreate(filename.c_str(), SHPT_POLYGON);
 
-	std::cout << "\nOutputting DEM shapefile to:\n\t\"" << filename << ".shp\"\n";
+	std::cout << "\nOutputting shapefile to:\n\t\"" << filename << ".shp\"\n";
 
 	// Store DEM vertices in plain arrays
 	const std::size_t num_vertices = mVertices.size();
@@ -317,7 +355,7 @@ void DEM::ReadEsri(const std::string filename)
 	mYLength = mNumRows * mCellSize;
 
 	// Find DEM vertices
-	SetVertices();
+	SetVerticesRect();
 
 	// Read elevations
 	for (std::size_t i = 0; i < mNumRows; ++i) {
@@ -376,12 +414,68 @@ void DEM::ReadCsv(const std::string filename)
 	}
 }
 
-void DEM::SetVertices()
+void DEM::ReadCsvXS(const std::string filename)
+{
+	// Open file
+	std::ifstream file(filename.c_str());
+
+	// Check file
+	if (!file.is_open()) {
+		std::string err = "Unable to open input file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
+	}
+
+	// Read header
+	std::string line;
+	getline(file, line);
+
+	// Initialise variables
+	int num_xs = 0;
+	std::vector<Point3d> right_bank;
+
+	// Read each line and assign data
+	while (getline(file, line)) {
+		std::istringstream iss(line);
+		std::string cell;
+		// Get XS number
+		getline(iss, cell, ',');
+		const int num_xs_tmp = atoi(cell.c_str());
+
+		// Get point data
+		Point3d point;
+		getline(iss, cell, ',');
+		point.x = atof(cell.c_str());
+		getline(iss, cell, ',');
+		point.y = atof(cell.c_str());
+		getline(iss, cell, ',');
+		point.z = atof(cell.c_str());
+		mPoints.push_back(point);
+
+		// Update vertices
+		if (num_xs_tmp != num_xs) {
+			mVertices.push_back(point);
+			if (num_xs != 0) {
+				// Use last point from last cross-section as right bank
+				right_bank.push_back(mPoints.at(mPoints.size()-2));
+			}
+			num_xs = num_xs_tmp;
+		}
+	}
+
+	// Close polygon with right bank vertices (added in reverse order)
+	right_bank.push_back(mPoints.at(mPoints.size()-1));
+	for (auto rit = right_bank.rbegin(); rit != right_bank.rend(); ++rit) {
+		mVertices.push_back(*rit);
+	}
+	mVertices.push_back(mVertices.front());
+}
+
+void DEM::SetVerticesRect()
 {
 	// Reset current vertices
 	mVertices.clear();
 
-	// Store DEM lower-left corner as first vertice
+	// Store DEM lower-left corner as first vertex
 	Point3d point;
 	point.x = mXllCorner;
 	point.y = mYllCorner;
@@ -404,35 +498,51 @@ void DEM::SetVertices()
 	mVertices.push_back(point);
 
 	// Close the polygon
-	point.x = mXllCorner;
-	point.y = mYllCorner;
-	mVertices.push_back(point);
+	mVertices.push_back(mVertices.front());
+}
+
+void DEM::InterpXS(const GlobalArgs& rGlobalArgs) {
+	// Find cross-section points extents
+	double xMin = DBL_MAX;
+	double xMax = -1.*DBL_MAX;
+	double yMin = DBL_MAX;
+	double yMax = -1.*DBL_MAX;
+
+	for (auto it = mPoints.begin(); it != mPoints.end(); ++it) {
+		xMin = (it->x < xMin ? it->x : xMin);
+		xMax = (it->x > xMax ? it->x : xMax);
+		yMin = (it->y < yMin ? it->y : yMin);
+		yMax = (it->y > yMax ? it->y : yMax);
+	}
+
+	// Round extents to fit desired resolution
+	mCellSize = rGlobalArgs.CellSize();
+	xMin = mCellSize * floor(xMin / mCellSize);
+	xMax = mCellSize * ceil(xMax / mCellSize);
+	yMin = mCellSize * floor(yMin / mCellSize);
+	yMax = mCellSize * ceil(yMax / mCellSize);
+	mNumCols = (xMax - xMin) / mCellSize;
+	mNumRows = (yMax - yMin) / mCellSize;
+	mXllCorner = xMin;
+	mYllCorner = yMin;
+
+	// Interpolate cross-sections points to desired resolution
+	mModel = BuildRbfModel(mPoints, false, 5, 20);
+	mPoints = CalcRbfModel();
+
+	// Remove points not within original cross-section extents
+	auto it = mPoints.begin();
+	while (it != mPoints.end()) {
+		if (it->IsPointInPolygon(mVertices.size()-1, mVertices.data())) {
+			++it;
+		} else {
+			it = mPoints.erase(it);
+		}
+	}
 }
 
 
 // Accessors
-const std::vector<Point3d> DEM::ExpandVertices(std::vector<Point3d>& rVertices, const double bufferDist) const
-{
-	// Actual distance to move and convert angle to radians
-	const double dist = sqrt(2. * pow(bufferDist, 2.));
-	const float ang_rad = (mAngle + 45.f) * M_PI/180.f;
-
-	// Initialise expanded vertices container
-	std::vector<Point3d> new_vertices(rVertices);
-
-	// Loop through each vertice and add buffer
-	const std::size_t last_vertice = rVertices.size() - 1;
-	for (std::size_t i = 0; i < last_vertice; ++i) {
-		new_vertices[i].x = rVertices[i].x + dist*cos(ang_rad + (2-i)*M_PI/2.f);
-		new_vertices[i].y = rVertices[i].y + dist*sin(ang_rad + (2-i)*M_PI/2.f);
-	}
-
-	// Close shape and return
-	new_vertices[last_vertice].x = rVertices[0].x;
-	new_vertices[last_vertice].y = rVertices[0].y;
-	return new_vertices;
-}
-
 const std::vector<Point3d> DEM::GetSearchPoints(const DEM& rSearchArea, const int numBuffCells) const
 {
 	// Get new DEM vertices
@@ -515,17 +625,20 @@ const alglib::real_2d_array DEM::Serialise2D(const std::vector<Point3d>& rSearch
 	return array;
 }
 
-const std::vector<Point3d> DEM::Unserialise(alglib::real_2d_array& rArray) const
+const std::vector<Point3d> DEM::Unserialise(const alglib::real_2d_array& rArray) const
 {
 	// Initialize
 	std::vector<Point3d> points;
+
+	// Note that alglib matrix somehow seems to be transposed
+	//std::cout << "Unserial Cols: " << rArray.cols() << "\tRows: " << rArray.rows() << "\n";
 
 	// Convert from alglib format back into Point3d vector
 	for (std::size_t i = 0; i < (std::size_t)rArray.rows(); ++i) {
 		for (std::size_t j = 0; j < (std::size_t)rArray.cols(); ++j) {
 			Point3d point;
-			point.x = mXllCorner + j*mCellSize;
-			point.y = mYllCorner + i*mCellSize;
+			point.x = mXllCorner + i*mCellSize;
+			point.y = mYllCorner + j*mCellSize;
 			point.z = rArray[i][j];
 			points.push_back(point);
 		}
@@ -583,7 +696,7 @@ const std::vector<Point3d> DEM::CalcRbfModel() const
 		alglib::real_2d_array interp_values;
 		alglib::rbfgridcalc2(mModel, x_vals, mNumCols, y_vals, mNumRows, interp_values);
 
-		// Convert data back from alglib format to vector of points and store
+		// Convert data back from alglib format
 		points = Unserialise(interp_values);
 	} else {
 		// Convert angle to radians
@@ -606,4 +719,53 @@ const std::vector<Point3d> DEM::CalcRbfModel() const
 		}
 	}
 	return points;
+}
+
+
+//
+// FREE FUNCTIONS
+//
+namespace {	// Anonymous namespace - only visible to current file
+	const std::string basenameLinux(std::string filename)
+	{
+		if (filename.find_last_of("/") != std::string::npos) {
+			filename = filename.substr(filename.find_last_of("/") + 1);
+		}
+		if (filename.find_last_of(".") != std::string::npos) {
+			filename = filename.substr(0, filename.find_last_of("."));
+		}
+		return filename;
+	}
+
+	const std::vector<Point3d> ExpandVertices(const std::vector<Point3d>& rVertices, const double bufferDist)
+	{
+		// Perpendicular distance to expand by
+		const double dist = sqrt(2. * pow(bufferDist, 2.));
+
+		// Initialise expanded vertices container
+		std::vector<Point3d> new_vertices(rVertices);
+
+		// Loop through each vertex and add buffer
+		for (std::size_t i = 0; i < rVertices.size()-1; ++i) {
+			// Get current vertex position and index of previous vertex
+			const std::size_t prev = (i == 0 ? rVertices.size()-2 : i-1);
+			const double xCurr = rVertices[i].x;
+			const double yCurr = rVertices[i].y;
+
+			// Get angles from horizontal to lines joining current vertex with neighbouring vertices
+			const float ang_prev = atan2(rVertices[prev].y - yCurr, rVertices[prev].x - xCurr);
+			const float ang_next = atan2(rVertices[i+1].y - yCurr, rVertices[i+1].x - xCurr);
+			float ang_norm = .5f * (ang_prev + ang_next);
+			if (ang_prev < ang_next)
+				ang_norm += M_PI;
+
+			// Get new vertex co-ordinates
+			new_vertices[i].x = xCurr + dist*cos(ang_norm);
+			new_vertices[i].y = yCurr + dist*sin(ang_norm);
+		}
+
+		// Close shape and return
+		new_vertices.back() = new_vertices.front();
+		return new_vertices;
+	}
 }

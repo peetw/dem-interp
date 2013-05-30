@@ -25,6 +25,7 @@ namespace {	// Anonymous namespace - only visible to current file
 // Constructors
 GlobalArgs::GlobalArgs(const int argc, char** argv) :
 	mInputFile(""),
+	mXSFile(""),
 	mOutputFile(""),
 	mXllCorner(0.),
 	mYllCorner(0.),
@@ -71,13 +72,6 @@ const std::string GlobalArgs::GetSummary() const
 	return ss.str();
 }
 
-const std::string GlobalArgs::GetInputFileExt() const
-{
-    if (mInputFile.find_last_of(".") != std::string::npos)
-        return mInputFile.substr(mInputFile.find_last_of(".") + 1);
-    return "";
-}
-
 
 //
 // PRIVATE
@@ -90,6 +84,7 @@ void GlobalArgs::SetGlobalArgs(const int argc, char** argv)
 	const struct option long_opts[] = {
 		{"help",      no_argument,       NULL, 'h'},
 		{"input",     required_argument, NULL, 'i'},
+		{"xsfile",    required_argument, NULL, 's'},
 		{"output",    required_argument, NULL, 'o'},
 		{"x-ll",      required_argument, NULL, 'x'},
 		{"y-ll",      required_argument, NULL, 'y'},
@@ -107,7 +102,7 @@ void GlobalArgs::SetGlobalArgs(const int argc, char** argv)
 	// Control params
 	int opt = 0;
 	int long_index = 0;
-	const char* p_opt_string = "i:o:x:y:a:l:w:c:b:qr:n:h?";
+	const char* p_opt_string = "i:s:o:x:y:a:l:w:c:b:qr:n:h?";
 
 	// Process the arguments with getopt_long(), then populate globalArgs
 	opt = getopt_long( argc, argv, p_opt_string, long_opts, &long_index );
@@ -115,6 +110,11 @@ void GlobalArgs::SetGlobalArgs(const int argc, char** argv)
 		switch (opt) {
 			case 'i':
 				mInputFile = std::string(optarg);
+				break;
+			case 's':
+				mXSFile = std::string(optarg);
+				if (!mXSFile.empty())
+					mUseXS = true;
 				break;
 			case 'o':
 				mOutputFile = std::string(optarg);
@@ -225,6 +225,7 @@ namespace {	// Anonymous namespace - only visible to current file
 		std::cout	<< "\nUSAGE: " << argv[0] << " [OPTIONS]\n\n"
 					<< "OPTIONS:\n"
 					<< "  -i, --input=[\"\"]\n\tXYZ datafile in ESRI grid or CSV format\n"
+					<< "  -s, --xsfile=[\"\"]\n\tList of XS points in CSV format\n"
 					<< "  -o, --output=[\"\"]\n\tOutput file for new DEM (without extension)\n"
 					<< "  -x, --x-ll=[0.]\n\tX co-ord of lower-left corner of new DEM in OS\n"
 					<< "  -y, --y-ll=[0.]\n\tY co-ord of lower-left corner of new DEM in OS\n"
@@ -239,7 +240,9 @@ namespace {	// Anonymous namespace - only visible to current file
 					<< "  -h, --help\n\tDisplay this message\n\n"
 					<< "NOTES:\n"
 					<< "\tDefault values shown in square brackets\n"
-					<< "\tCSV files should have the following header: \"X\",\"Y\",\"Z\"\n\n"
+					<< "\tCSV data files should have the following header: \"X\",\"Y\",\"Z\"\n"
+					<< "\tXS data files should have the following header: \"N\",\"X\",\"Y\",\"Z\"\n"
+					<< "\t\twhere N is the cross-section number\n\n"
 					<< errors << "\n";
 		exit(EXIT_FAILURE);
 	}
