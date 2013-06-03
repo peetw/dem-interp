@@ -40,14 +40,16 @@ public:
 
 	// Mutators
 	void MergeXS(const DEM& rhs);
-	void SortAscByXYZ();
-	void SortDescByXYZ();
+	void SortAscByXyz();
+	void SortDescByXyz();
 
 	// Accessors
 	const std::string GetSummary() const;
 	const DEM Interp(const GlobalArgs& rGlobalArgs) const;
 	void OutputCsv(std::string filename) const;
 	void OutputDivast(const std::string baseFilename) const;
+	void OutputTvdDomain(std::string filename) const;
+	void OutputTvdInitial(std::string filename) const;
 	void OutputEsriShape(std::string filename) const;
 private:
 	// Member variables

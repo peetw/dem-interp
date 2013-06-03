@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <fstream>
 #include <iostream>
+#include <iomanip>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -108,13 +109,13 @@ void DEM::MergeXS(const DEM& xs)
 	std::cout << "\nDEM statistics (overlapping XS points replaced):\n" << GetSummary() << "\n";
 }
 
-void DEM::SortAscByXYZ()
+void DEM::SortAscByXyz()
 {
 	std::cout << "\nSorting DEM by XYZ (ascending)\n";
 	std::sort(mPoints.begin(), mPoints.end(), Point3d::CompareAsc);
 }
 
-void DEM::SortDescByXYZ()
+void DEM::SortDescByXyz()
 {
 	std::cout << "\nSorting DEM by XYZ (descending)\n";
 	std::sort(mPoints.begin(), mPoints.end(), Point3d::CompareDesc);
@@ -275,6 +276,66 @@ void DEM::OutputDivast(const std::string baseFilename) const
 			file << -1.*tmp.mPoints[idx].z << " ";
 		}
 		file << "\n";
+	}
+}
+
+void DEM::OutputTvdDomain(std::string filename) const
+{
+	// Open output file
+	filename = "out/" + basenameLinux(filename) + "_domain.dat";
+	std::ofstream file(filename.c_str());
+
+	// Check file
+	if (!file.is_open()) {
+		std::string err = "Unable to open output file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
+	} else {
+		std::cout << "\nOutputting domain specification to:\n\t\"" << filename << "\"\n";
+	}
+
+	// Write header
+	file << "HEADER (DOMAIN DESCRIP)\n";
+
+	// Specify domain
+	for (std::size_t i = 0; i < mNumRows; ++i) {
+		for (std::size_t j = 0; j < mNumCols; ++j) {
+			if (i == 0 || i == mNumRows-1 || j == 0 || j == mNumCols-1) {
+				file << "0";
+			} else {
+				file << "1";
+			}
+		}
+		file << "\n";
+	}
+}
+
+void DEM::OutputTvdInitial(std::string filename) const
+{
+	// Open output file
+	filename = "out/" + basenameLinux(filename) + "_initial.dat";
+	std::ofstream file(filename.c_str());
+
+	// Check file
+	if (!file.is_open()) {
+		std::string err = "Unable to open output file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
+	} else {
+		std::cout << "\nOutputting initial values to:\n\t\"" << filename << "\"\n";
+	}
+
+	// Write header
+	file << "HEADER (INITIAL VALUES): I, J, H, E, QX, QY, VCHZ, QM\n";
+
+	// Specify initial values
+	for (std::size_t i = 0; i < mNumRows; ++i) {
+		for (std::size_t j = 0; j < mNumCols; ++j) {
+			const std::size_t idx = (mNumRows-1-i)*mNumCols + j;
+			file	<< std::left << std::setw(5) << j+1 << std::setw(4) << i+1
+					<< std::setiosflags(std::ios::fixed) << std::setprecision(2) << -mPoints[idx].z << " " << mPoints[idx].z
+					<< " 0.0" << " 0.0"
+					<< " 0.05"
+					<< " 0.0\n";
+		}
 	}
 }
 

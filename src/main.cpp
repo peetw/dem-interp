@@ -30,13 +30,17 @@ int main(int argc, char *argv[]) {
 		DEM interp = dem.Interp(global_args);
 
 		// Sort new DEM by X co-ordinates
-		interp.SortAscByXYZ();
+		//interp.SortAscByXyz();
 
 		// Output interpolated DEM to csv file
 		interp.OutputCsv(global_args.OutputFilename());
 
 		// Output interpolated DEM to DIVAST X/Y files
 		interp.OutputDivast(global_args.OutputFilename());
+
+		// Output interpolated DEM to DIVAST-TVD domain and initial value files
+		interp.OutputTvdDomain(global_args.OutputFilename());
+		interp.OutputTvdInitial(global_args.OutputFilename());
 
 		// Output interpolated DEM to ESRI shape file
 		interp.OutputEsriShape(global_args.OutputFilename());
