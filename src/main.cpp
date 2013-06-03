@@ -19,12 +19,10 @@ int main(int argc, char *argv[]) {
 		DEM dem(global_args, DEM::TYPE_DEM);
 
 		// Read in cross-sections and merge into DEM
-		if (global_args.UseXS()) {
-			DEM xs(global_args, DEM::TYPE_XS);
-			xs.OutputEsriShape(global_args.XSFilename());
-			xs.OutputCsv(global_args.XSFilename());
-			dem.MergeXS(xs);
-		}
+		DEM xs(global_args, DEM::TYPE_XS);
+		xs.OutputEsriShape(global_args.XSFilename());
+		xs.OutputCsv(global_args.XSFilename());
+		dem.MergeXS(xs);
 
 		 //Interpolate new DEM using specified options
 		DEM interp = dem.Interp(global_args);
@@ -40,7 +38,7 @@ int main(int argc, char *argv[]) {
 
 		// Output interpolated DEM to DIVAST-TVD domain and initial value files
 		interp.OutputTvdDomain(global_args.OutputFilename());
-		interp.OutputTvdInitial(global_args.OutputFilename());
+		interp.OutputTvdInitial(global_args.OutputFilename(), xs);
 
 		// Output interpolated DEM to ESRI shape file
 		interp.OutputEsriShape(global_args.OutputFilename());

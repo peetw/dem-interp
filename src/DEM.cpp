@@ -309,7 +309,7 @@ void DEM::OutputTvdDomain(std::string filename) const
 	}
 }
 
-void DEM::OutputTvdInitial(std::string filename) const
+void DEM::OutputTvdInitial(std::string filename, const DEM& river) const
 {
 	// Open output file
 	filename = "out/" + basenameLinux(filename) + "_initial.dat";
@@ -330,10 +330,18 @@ void DEM::OutputTvdInitial(std::string filename) const
 	for (std::size_t i = 0; i < mNumRows; ++i) {
 		for (std::size_t j = 0; j < mNumCols; ++j) {
 			const std::size_t idx = (mNumRows-1-i)*mNumCols + j;
+			const double bed_elev = -mPoints[idx].z;
+			double water_elev = mPoints[idx].z;
+			float ks = 0.05;
+			// Adjust values for river cells
+			if (mPoints[idx].IsPointInPolygon(river.mVertices.size()-1, river.mVertices.data())) {
+				water_elev += 0.2;
+				ks = 0.025;
+			}
 			file	<< std::left << std::setw(5) << j+1 << std::setw(4) << i+1
-					<< std::setiosflags(std::ios::fixed) << std::setprecision(2) << -mPoints[idx].z << " " << mPoints[idx].z
-					<< " 0.0" << " 0.0"
-					<< " 0.05"
+					<< std::fixed << std::setprecision(2) << bed_elev << " " << water_elev
+					<< " 0.0" << " 0.0 "
+					<< std::setprecision(3) << ks
 					<< " 0.0\n";
 		}
 	}

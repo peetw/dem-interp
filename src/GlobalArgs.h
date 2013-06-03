@@ -30,7 +30,6 @@ public:
 	const bool UseQNN() const {return mUseQNN;}
 	const float RBase() const {return mRBase;}
 	const int NumLayers() const {return mNumLayers;}
-	const bool UseXS() const {return mUseXS;}
 
 	const std::string GetSummary() const;
 	const std::string GetInputFileExt() const;
@@ -49,7 +48,6 @@ private:
 	bool mUseQNN;
 	float mRBase;
 	int mNumLayers;
-	bool mUseXS;
 
 	// Mutators
 	void SetGlobalArgs(const int argc, char** argv);

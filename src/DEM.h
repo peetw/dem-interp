@@ -49,7 +49,7 @@ public:
 	void OutputCsv(std::string filename) const;
 	void OutputDivast(const std::string baseFilename) const;
 	void OutputTvdDomain(std::string filename) const;
-	void OutputTvdInitial(std::string filename) const;
+	void OutputTvdInitial(std::string filename, const DEM& river) const;
 	void OutputEsriShape(std::string filename) const;
 private:
 	// Member variables

@@ -113,8 +113,6 @@ void GlobalArgs::SetGlobalArgs(const int argc, char** argv)
 				break;
 			case 's':
 				mXSFile = std::string(optarg);
-				if (!mXSFile.empty())
-					mUseXS = true;
 				break;
 			case 'o':
 				mOutputFile = std::string(optarg);
