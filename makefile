@@ -22,10 +22,10 @@ DEP = .depend
 DOXY_SRC = .doxyfile
 
 # Compiler options
-CXXFLAGS = -c -std=c++11 -O3 -D_USE_MATH_DEFINES -Wall
+CXXFLAGS = -c -std=c++11 -O3 -flto -D_USE_MATH_DEFINES -Wall
 
 # Libraries
-LDFLAGS =
+LDFLAGS = -flto -O3
 LDLIBS = -lshp -lalglib
 
 
@@ -33,7 +33,8 @@ LDLIBS = -lshp -lalglib
 all: $(MKDIR) $(BIN)
 
 # DEBUG TARGET
-debug: CXXFLAGS += -g -DEBUG
+debug: CXXFLAGS = -c -std=c++11 -g -Og -D_USE_MATH_DEFINES -Wall -DEBUG
+debug: LDFLAGS =
 debug: $(MKDIR) $(BIN)
 
 # DOXYGEN TARGET
