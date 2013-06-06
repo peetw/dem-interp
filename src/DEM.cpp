@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <climits>
 #include <cstddef>
 #include <fstream>
 #include <iostream>
@@ -499,7 +500,7 @@ void DEM::ReadCsvXS(const std::string filename)
 	getline(file, line);
 
 	// Initialise variables
-	int num_xs = 0;
+	int num_xs = INT_MIN;
 	std::vector<Point3d> right_bank;
 
 	// Read each line and assign data
@@ -523,7 +524,7 @@ void DEM::ReadCsvXS(const std::string filename)
 		// Update vertices
 		if (num_xs_tmp != num_xs) {
 			mVertices.push_back(point);
-			if (num_xs != 0) {
+			if (num_xs != INT_MIN) {
 				// Use last point from last cross-section as right bank
 				right_bank.push_back(mPoints.at(mPoints.size()-2));
 			}
@@ -585,7 +586,7 @@ void DEM::InterpXS(const GlobalArgs& rGlobalArgs) {
 	}
 
 	// Round extents to fit desired resolution
-	mCellSize = rGlobalArgs.CellSize();
+	mCellSize = rGlobalArgs.CellSize() / 2.f;
 	xMin = mCellSize * floor(xMin / mCellSize);
 	xMax = mCellSize * ceil(xMax / mCellSize);
 	yMin = mCellSize * floor(yMin / mCellSize);
