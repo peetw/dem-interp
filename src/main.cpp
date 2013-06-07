@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
 		interp.OutputCsv(global_args.OutputFilename());
 
 		// Output interpolated DEM to DIVAST X/Y files
-		interp.OutputDivast(global_args.OutputFilename());
+		//interp.OutputDivast(global_args.OutputFilename());
 
 		// Output interpolated DEM to DIVAST-TVD domain and initial value files
 		interp.OutputTvdDomain(global_args.OutputFilename());
