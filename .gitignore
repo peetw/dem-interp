@@ -3,5 +3,6 @@
 *.txt
 bin/
 doc/
+inp/
 obj/
 out/

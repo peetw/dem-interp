@@ -5,8 +5,8 @@
 # -----------------------------------------------------------------------------------------
 
 # Program args
-IN="/home/peet/Documents/Data/Wigborough/Data/WB_DTM.asc"
-XS="/home/peet/Documents/Data/Wigborough/Data/WB_XS.csv"
+IN="/home/peet/workspace/DEM_Interp/inp/WB_DTM.asc"
+XS="/home/peet/workspace/DEM_Interp/inp/WB_XS.csv"
 OUT="WB_DTM_Interp"
 XLL=344890
 YLL=114320

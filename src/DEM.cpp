@@ -597,7 +597,7 @@ void DEM::InterpXS(const GlobalArgs& rGlobalArgs) {
 	mYllCorner = yMin;
 
 	// Interpolate cross-sections points to desired resolution
-	mModel = BuildRbfModel(mPoints, false, 5, 20);
+	mModel = BuildRbfModel(mPoints, false, 5, 6);
 	mPoints = CalcRbfModel();
 
 	// Remove points not within original cross-section extents

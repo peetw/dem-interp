@@ -21,7 +21,7 @@ int main(int argc, char *argv[]) {
 		// Read in cross-sections and merge into DEM
 		DEM xs(global_args, DEM::TYPE_XS);
 		xs.OutputEsriShape(global_args.XSFilename());
-		xs.OutputCsv(global_args.XSFilename());
+		xs.OutputCsv("WB_XS_Interp");
 		dem.MergeXS(xs);
 
 		 //Interpolate new DEM using specified options

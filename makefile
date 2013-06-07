@@ -1,12 +1,13 @@
 # Main directories
 BINDIR = bin
 DOCDIR = doc
+INPDIR = inp
 OBJDIR = obj
 OUTDIR = out
 SRCDIR = src
 
 # Directories to create if not already existant
-MKDIR := $(OBJDIR) $(BINDIR) $(OUTDIR)
+MKDIR := $(OBJDIR) $(BINDIR) $(INPDIR) $(OUTDIR)
 
 # Binary file
 BIN := $(BINDIR)/DEM_Interp
