@@ -8,11 +8,11 @@
 IN="/home/peet/workspace/DEM_Interp/inp/WB_DTM.asc"
 XS="/home/peet/workspace/DEM_Interp/inp/WB_XS.csv"
 OUT="WB_DTM_Interp"
-XLL=344890
-YLL=114320
+XLL=344938
+YLL=114353
 ANGLE=35.0
-LENGTH=1100
-WIDTH=300
+LENGTH=1005
+WIDTH=275
 
 # Timing results format
 TIME_FMT="\nreal\t%E\nuser\t%U\nsys\t%S\ncpu\t%P\nmem\t%M KB"
