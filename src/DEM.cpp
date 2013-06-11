@@ -572,6 +572,9 @@ void DEM::SetVerticesRect()
 }
 
 void DEM::InterpXS(const GlobalArgs& rGlobalArgs) {
+	// Generate model
+	mModel = BuildRbfModel(mPoints, false, 5, 6);
+
 	// Find cross-section points extents
 	double xMin = DBL_MAX;
 	double xMax = -1.*DBL_MAX;
@@ -596,19 +599,21 @@ void DEM::InterpXS(const GlobalArgs& rGlobalArgs) {
 	mXllCorner = xMin;
 	mYllCorner = yMin;
 
-	// Interpolate cross-sections points to desired resolution
-	mModel = BuildRbfModel(mPoints, false, 5, 6);
-	mPoints = CalcRbfModel();
-
-	// Remove points not within original cross-section extents
-	auto it = mPoints.begin();
-	while (it != mPoints.end()) {
-		if (it->IsPointInPolygon(mVertices.size()-1, mVertices.data())) {
-			++it;
-		} else {
-			it = mPoints.erase(it);
+	// Fill cross-section polygon with points at desired resolution
+	mPoints.clear();
+	for (std::size_t i = 0; i < mNumRows; ++i) {
+		for (std::size_t j = 0; j < mNumCols; ++j) {
+			Point3d point;
+			point.x = mXllCorner + j*mCellSize;
+			point.y = mYllCorner + i*mCellSize;
+			if (point.IsPointInPolygon(mVertices.size()-1, mVertices.data())) {
+				mPoints.push_back(point);
+			}
 		}
 	}
+
+	// Interpolate elevations at desired resolution
+	mPoints = CalcRbfModel(mPoints);
 }
 
 
@@ -788,6 +793,27 @@ const std::vector<Point3d> DEM::CalcRbfModel() const
 			}
 		}
 	}
+
+	return points;
+}
+
+const std::vector<Point3d> DEM::CalcRbfModel(const std::vector<Point3d>& rPoints) const
+{
+	std::vector<Point3d> points;
+
+	for (auto it = rPoints.begin(); it != rPoints.end(); ++it) {
+		// Calculate current position
+		const double xPos = it->x;
+		const double yPos = it->y;
+
+		// Get elevation from RBF model
+		const double elev = alglib::rbfcalc2(mModel, xPos, yPos);
+
+		// Store point in vector
+		Point3d point(xPos, yPos, elev);
+		points.push_back(point);
+	}
+
 	return points;
 }
 

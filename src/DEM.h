@@ -84,6 +84,7 @@ private:
 	const std::vector<Point3d> Unserialise(const alglib::real_2d_array& rArray) const;
 	const alglib::rbfmodel BuildRbfModel(const std::vector<Point3d>& rSearchPoints, const bool useQNN, const float rBase, const int numLayers) const;
 	const std::vector<Point3d> CalcRbfModel() const;
+	const std::vector<Point3d> CalcRbfModel(const std::vector<Point3d>& rPoints) const;
 };
 
 // Inline functions
