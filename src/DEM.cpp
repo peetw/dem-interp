@@ -330,7 +330,7 @@ void DEM::OutputTvdInitial(std::string filename, const DEM& river) const
 	// Specify initial values
 	for (std::size_t i = 0; i < mNumRows; ++i) {
 		for (std::size_t j = 0; j < mNumCols; ++j) {
-			const std::size_t idx = (mNumRows-1-i)*mNumCols + j;
+			const std::size_t idx = i*mNumCols + j;
 			const double bed_elev = -mPoints[idx].z;
 			double water_elev = mPoints[idx].z;
 			float ks = 0.05;
