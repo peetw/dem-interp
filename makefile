@@ -35,8 +35,8 @@ all: CXXFLAGS += -O3 -flto
 all: $(MKDIR) $(BIN)
 
 # DEBUG TARGET
-debug: CXXFLAGS += -g -Og -DEBUG
-debug: LDFLAGS =
+debug: CXXFLAGS += -g -pg -Og -DEBUG
+debug: LDFLAGS = -pg
 debug: $(MKDIR) $(BIN)
 
 # DOXYGEN TARGET
