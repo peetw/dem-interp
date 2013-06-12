@@ -341,9 +341,9 @@ void DEM::OutputTvdInitial(std::string filename, const DEM& river) const
 			}
 			file	<< std::left << std::setw(5) << j+1 << std::setw(4) << i+1
 					<< std::fixed << std::setprecision(2) << bed_elev << " " << water_elev
-					<< " 0.0" << " 0.0 "
+					<< " 0" << " 0 "
 					<< std::setprecision(3) << ks
-					<< " 0.0\n";
+					<< " 0\n";
 		}
 	}
 }
