@@ -6,7 +6,7 @@
 set terminal pngcairo size 1000,1000
 
 # Set filenames and variables
-DIR = "/home/peet/workspace/DEM_Interp/out/"
+DIR = "/home/peet/workspace/dem-interp/out/"
 DATA_NEW = DIR."WB_DTM_Interp.csv"
 DATA_XS = DIR."WB_XS_Interp.csv"
 DATA_X = DIR."WB_DTM_Interp_X.dat"

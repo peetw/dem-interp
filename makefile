@@ -10,7 +10,7 @@ SRCDIR = src
 MKDIR := $(OBJDIR) $(BINDIR) $(INPDIR) $(OUTDIR)
 
 # Binary file
-BIN := $(BINDIR)/DEM_Interp
+BIN := $(BINDIR)/dem-interp
 
 # CPP object files
 CPP_SRC := $(wildcard $(SRCDIR)/*.cpp)

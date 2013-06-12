@@ -1,12 +1,12 @@
 #!/bin/sh
 
 # -----------------------------------------------------------------------------------------
-# Wrapper for DEM_Interp
+# Wrapper for dem-interp
 # -----------------------------------------------------------------------------------------
 
 # Program args
-IN="/home/peet/workspace/DEM_Interp/inp/WB_DTM.asc"
-XS="/home/peet/workspace/DEM_Interp/inp/WB_XS.csv"
+IN="/home/peet/workspace/dem-interp/inp/WB_DTM.asc"
+XS="/home/peet/workspace/dem-interp/inp/WB_XS.csv"
 OUT="WB_DTM_Interp"
 XLL=344938
 YLL=114353
@@ -22,10 +22,10 @@ if [ "$1" = "debug" ]; then
 	GDB="gdb -ex run -ex quit --args"
 	make clean && make debug && \
 	time -f "$TIME_FMT" \
-	$GDB ./bin/DEM_Interp -i "$IN" -s "$XS" -o "$OUT" -x $XLL -y $YLL -a $ANGLE -l $LENGTH -w $WIDTH
+	$GDB bin/dem-interp -i "$IN" -s "$XS" -o "$OUT" -x $XLL -y $YLL -a $ANGLE -l $LENGTH -w $WIDTH
 else
 	# Release version
 	make && \
 	time -f "$TIME_FMT" \
-	./bin/DEM_Interp -i "$IN" -s "$XS" -o "$OUT" -x $XLL -y $YLL -a $ANGLE -l $LENGTH -w $WIDTH
+	bin/dem-interp -i "$IN" -s "$XS" -o "$OUT" -x $XLL -y $YLL -a $ANGLE -l $LENGTH -w $WIDTH
 fi
