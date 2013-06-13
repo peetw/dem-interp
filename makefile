@@ -57,8 +57,7 @@ $(BIN): $(CPP_OBJ)
 
 # DETERMINE DEPENDICES
 $(DEP): $(CPP_SRC)
-	@$(RM) $(DEP)
-	@$(CXX) -xc++ $(CXXFLAGS) -MM $^ >> $(DEP)
+	@$(CXX) -xc++ $(CXXFLAGS) -MM $^ > $(DEP)
 	@sed -i 's|.*:|$(OBJDIR)/&|' $(DEP)
 
 -include $(DEP)
