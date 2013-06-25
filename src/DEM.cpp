@@ -330,15 +330,32 @@ void DEM::OutputTvdInitial(std::string filename, const DEM& river) const
 	// Specify initial values
 	for (std::size_t i = 0; i < mNumRows; ++i) {
 		for (std::size_t j = 0; j < mNumCols; ++j) {
-			const std::size_t idx = i*mNumCols + j;
-			const double bed_elev = -mPoints[idx].z;
-			double water_elev = mPoints[idx].z;
-			float ks = 0.05;
+			// Adjust boundary elevations to match inner cells
+			std::size_t idx = i*mNumCols + j;
+			double bed_elev;
+			double water_elev;
+
+			if (i == 0 && j > 0 && j < mNumCols-1) {
+				idx += mNumCols;
+			} else if (i == mNumRows-1 && j > 0 && j < mNumCols-1) {
+				idx -= mNumCols;
+			} else if (j == 0 && i > 0 && i < mNumRows-1) {
+				idx += 1;
+			} else if (j == mNumCols-1 && i > 0 && i < mNumRows-1) {
+				idx -= 1;
+			}
+			bed_elev = -mPoints[idx].z;
+			water_elev = mPoints[idx].z;
+
 			// Adjust values for river cells
+			idx = i*mNumCols + j;
+			float ks = 0.05;
 			if (mPoints[idx].IsPointInPolygon(river.mVertices.size()-1, river.mVertices.data())) {
 				water_elev += 0.2;
 				ks = 0.025;
 			}
+
+			// Output values
 			file	<< std::left << std::setw(5) << j+1 << std::setw(4) << i+1
 					<< std::fixed << std::setprecision(2) << bed_elev << " " << water_elev
 					<< " 0" << " 0 "
