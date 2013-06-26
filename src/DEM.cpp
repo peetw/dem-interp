@@ -151,8 +151,8 @@ const DEM DEM::Interp(const GlobalArgs& rGlobalArgs) const
 	new_dem.mXLength = rGlobalArgs.XLength();
 	new_dem.mYLength = rGlobalArgs.YLength();
 	new_dem.mCellSize = rGlobalArgs.CellSize();
-	new_dem.mNumCols = new_dem.mXLength / new_dem.mCellSize;
-	new_dem.mNumRows = new_dem.mYLength / new_dem.mCellSize;
+	new_dem.mNumCols = floor(new_dem.mXLength / new_dem.mCellSize) + 1;
+	new_dem.mNumRows = floor(new_dem.mYLength / new_dem.mCellSize) + 1;
 	new_dem.mAngle = rGlobalArgs.Angle();
 	new_dem.mNoData = mNoData;
 
@@ -611,8 +611,8 @@ void DEM::InterpXS(const GlobalArgs& rGlobalArgs) {
 	xMax = mCellSize * ceil(xMax / mCellSize);
 	yMin = mCellSize * floor(yMin / mCellSize);
 	yMax = mCellSize * ceil(yMax / mCellSize);
-	mNumCols = (xMax - xMin) / mCellSize;
-	mNumRows = (yMax - yMin) / mCellSize;
+	mNumCols = (xMax - xMin) / mCellSize + 1;
+	mNumRows = (yMax - yMin) / mCellSize + 1;
 	mXllCorner = xMin;
 	mYllCorner = yMin;
 
