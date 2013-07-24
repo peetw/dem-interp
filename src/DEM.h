@@ -71,7 +71,7 @@ private:
 	enum PointType2D {XX, XY, XZ, YX, YY, YZ, ZX, ZY, ZZ, XYZ};
 
 	// Mutators
-	void ReadEsri(const std::string filename);
+	void ReadEsriGrid(const std::string filename);
 	void ReadCsv(const std::string filename);
 	void ReadCsvXS(const std::string filename);
 	void SetVerticesRect();

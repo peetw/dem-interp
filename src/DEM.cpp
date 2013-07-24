@@ -56,7 +56,7 @@ DEM::DEM(const GlobalArgs& rGlobalArgs, const DemType demType) :
 		const std::string ext = rGlobalArgs.GetInputFileExt();
 		if (ext == "asc") {
 			std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
-			ReadEsri(filename);
+			ReadEsriGrid(filename);
 		} else if (ext == "csv") {
 			std::cout << "\nReading DEM from:\n\t\"" << filename << "\"\n";
 			ReadCsv(filename);
@@ -410,7 +410,7 @@ void DEM::OutputEsriShape(std::string filename) const
 //
 
 // Mutators
-void DEM::ReadEsri(const std::string filename)
+void DEM::ReadEsriGrid(const std::string filename)
 {
 	// Open file
 	std::ifstream file(filename.c_str());
