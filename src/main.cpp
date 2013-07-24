@@ -42,8 +42,12 @@ int main(int argc, char *argv[]) {
 
 		// Output interpolated DEM to ESRI shape file
 		interp.OutputEsriShape(global_args.OutputFilename());
+
+		// Exit successfully
+		return 0;
 	} catch (std::exception& e) {
+		// Output exception and return exit code
 		std::cout << "\n\nERROR:\t" << e.what() << "\n\n";
+		return 1;
 	}
-	return 0;
 }
