@@ -40,7 +40,8 @@ int main(int argc, char *argv[]) {
 		interp.OutputTvdDomain(global_args.OutputFilename());
 		interp.OutputTvdInitial(global_args.OutputFilename(), xs);
 
-		// Output interpolated DEM to ESRI shape file
+		// Output interpolated DEM to ESRI grid and shape files
+		interp.OutputEsriGrid(global_args.OutputFilename());
 		interp.OutputEsriShape(global_args.OutputFilename());
 
 		// Exit successfully

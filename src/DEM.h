@@ -16,7 +16,7 @@ class GlobalArgs;
 
 // Class declaration
 class DEM {
-public:
+ public:
 	// Enums
 	enum DemType {TYPE_DEM, TYPE_XS};
 
@@ -48,10 +48,11 @@ public:
 	const DEM Interp(const GlobalArgs& rGlobalArgs) const;
 	void OutputCsv(std::string filename) const;
 	void OutputDivast(const std::string baseFilename) const;
+	void OutputEsriGrid(std::string filename) const;
+	void OutputEsriShape(std::string filename) const;
 	void OutputTvdDomain(std::string filename) const;
 	void OutputTvdInitial(std::string filename, const DEM& river) const;
-	void OutputEsriShape(std::string filename) const;
-private:
+ private:
 	// Member variables
 	std::size_t mNumCols;
 	std::size_t mNumRows;
@@ -71,20 +72,20 @@ private:
 	enum PointType2D {XX, XY, XZ, YX, YY, YZ, ZX, ZY, ZZ, XYZ};
 
 	// Mutators
-	void ReadEsriGrid(const std::string filename);
+	void InterpXS(const GlobalArgs& rGlobalArgs);
 	void ReadCsv(const std::string filename);
 	void ReadCsvXS(const std::string filename);
+	void ReadEsriGrid(const std::string filename);
 	void SetVerticesRect();
-	void InterpXS(const GlobalArgs& rGlobalArgs);
 
 	// Accessors
+	const alglib::rbfmodel BuildRbfModel(const std::vector<Point3d>& rSearchPoints, const bool useQNN, const float rBase, const int numLayers) const;
+	const std::vector<Point3d> CalcRbfModel() const;
+	const std::vector<Point3d> CalcRbfModel(const std::vector<Point3d>& rPoints) const;
 	const std::vector<Point3d> GetSearchPoints(const DEM& rSearchArea, const int numBuffCells) const;
 	const alglib::real_1d_array Serialise1D(const std::vector<Point3d>& rSearchPoints, const PointType1D pointType) const;
 	const alglib::real_2d_array Serialise2D(const std::vector<Point3d>& rSearchPoints, const PointType2D pointType) const;
 	const std::vector<Point3d> Unserialise(const alglib::real_2d_array& rArray) const;
-	const alglib::rbfmodel BuildRbfModel(const std::vector<Point3d>& rSearchPoints, const bool useQNN, const float rBase, const int numLayers) const;
-	const std::vector<Point3d> CalcRbfModel() const;
-	const std::vector<Point3d> CalcRbfModel(const std::vector<Point3d>& rPoints) const;
 };
 
 // Inline functions

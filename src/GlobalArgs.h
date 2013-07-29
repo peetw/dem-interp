@@ -11,7 +11,7 @@
 
 // Class declaration
 class GlobalArgs {
-public:
+ public:
 	// Constructors
 	GlobalArgs() = delete;	// Disable default constructor
 	GlobalArgs(const int argc, char** argv);
@@ -33,7 +33,7 @@ public:
 
 	const std::string GetSummary() const;
 	const std::string GetInputFileExt() const;
-private:
+ private:
 	// Member variables
 	std::string mInputFile;
 	std::string mXSFile;

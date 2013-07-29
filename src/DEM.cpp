@@ -26,7 +26,7 @@
 // Forward declarations
 namespace {	// Anonymous namespace - only visible to current file
 	const std::string basenameLinux(std::string filename);
-	const std::vector<Point3d> ExpandVertices(const std::vector<Point3d>& rVertices, const double bufferDist);
+	const std::vector<Point3d> expandVertices(const std::vector<Point3d>& rVertices, const double bufferDist);
 }
 
 //
@@ -93,7 +93,7 @@ void DEM::MergeXS(const DEM& xs)
 {
 	// Remove any old points within or near cross-sections polygon
 	const double bufferDist = 1 * mCellSize;
-	std::vector<Point3d> vertices = ExpandVertices(xs.mVertices, bufferDist);
+	std::vector<Point3d> vertices = expandVertices(xs.mVertices, bufferDist);
 	auto it = mPoints.begin();
 	while (it != mPoints.end()) {
 		if (it->IsPointInPolygon(vertices.size()-1, vertices.data())) {
@@ -280,6 +280,77 @@ void DEM::OutputDivast(const std::string baseFilename) const
 	}
 }
 
+void DEM::OutputEsriGrid(std::string filename) const
+{
+	// Open output file
+	filename = "out/" + basenameLinux(filename) + ".asc";
+	std::ofstream file(filename.c_str());
+
+	// Check file
+	if (!file.is_open()) {
+		std::string err = "Unable to open output file \"" + filename + "\"";
+		throw std::runtime_error(err.c_str());
+	} else {
+		std::cout << "\nOutputting points to:\n\t\"" << filename << "\"\n";
+	}
+
+	// Write header
+	file << "ncols        " << mNumCols << "\n";
+	file << "nrows        " << mNumRows << "\n";
+	file << "xllcorner    " << mXllCorner << "\n";
+	file << "yllcorner    " << mYllCorner << "\n";
+	file << "cellsize     " << mCellSize << "\n";
+	file << "NODATA_value " << -9999 << "\n";
+
+	// Output elevations in mm
+	for (std::size_t i = 0; i < mNumRows; ++i) {
+		for (std::size_t j = 0; j < mNumCols; ++j) {
+			std::size_t idx = (mNumRows-1 - i)*mNumCols + j;
+			file << std::left << std::setw(6) << std::fixed << std::setprecision(0) << mPoints[idx].z * 1000;
+		}
+		file << "\n";
+	}
+}
+
+void DEM::OutputEsriShape(std::string filename) const
+{
+	// Open output shapefile
+	filename = "out/" + basenameLinux(filename) + "_Extent";
+	SHPHandle shp_handle = SHPCreate(filename.c_str(), SHPT_POLYGON);
+
+	std::cout << "\nOutputting shapefile to:\n\t\"" << filename << ".shp\"\n";
+
+	// Store DEM vertices in plain arrays
+	const std::size_t num_vertices = mVertices.size();
+	double x_vertices[num_vertices];
+	double y_vertices[num_vertices];
+	for (std::size_t i = 0; i < num_vertices; ++i) {
+		x_vertices[i] = mVertices[i].x;
+		y_vertices[i] = mVertices[i].y;
+	}
+
+	// Create shapefile object from DEM vertices
+    SHPObject* p_shp_object = SHPCreateSimpleObject(SHPT_POLYGON, num_vertices, x_vertices, y_vertices, NULL);
+
+	// Write shapefile object to file and clean up
+	SHPWriteObject(shp_handle, -1, p_shp_object);
+	SHPDestroyObject(p_shp_object);
+	SHPClose(shp_handle);
+
+	// Open output xbase file
+	filename = filename + ".dbf";
+	DBFHandle dbf_handle = DBFCreate(filename.c_str());
+
+	// Add fields to xbase file
+	const unsigned int field_width = 10;
+	const unsigned int field_decimals = 0;
+	DBFAddField(dbf_handle, "id", FTInteger, field_width, field_decimals);
+
+	// Write NULL and clean up
+	DBFWriteNULLAttribute(dbf_handle, 0, 0);
+	DBFClose(dbf_handle);
+}
+
 void DEM::OutputTvdDomain(std::string filename) const
 {
 	// Open output file
@@ -363,45 +434,6 @@ void DEM::OutputTvdInitial(std::string filename, const DEM& river) const
 					<< " 0\n";
 		}
 	}
-}
-
-void DEM::OutputEsriShape(std::string filename) const
-{
-	// Open output shapefile
-	filename = "out/" + basenameLinux(filename) + "_Extent";
-	SHPHandle shp_handle = SHPCreate(filename.c_str(), SHPT_POLYGON);
-
-	std::cout << "\nOutputting shapefile to:\n\t\"" << filename << ".shp\"\n";
-
-	// Store DEM vertices in plain arrays
-	const std::size_t num_vertices = mVertices.size();
-	double x_vertices[num_vertices];
-	double y_vertices[num_vertices];
-	for (std::size_t i = 0; i < num_vertices; ++i) {
-		x_vertices[i] = mVertices[i].x;
-		y_vertices[i] = mVertices[i].y;
-	}
-
-	// Create shapefile object from DEM vertices
-    SHPObject* p_shp_object = SHPCreateSimpleObject(SHPT_POLYGON, num_vertices, x_vertices, y_vertices, NULL);
-
-	// Write shapefile object to file and clean up
-	SHPWriteObject(shp_handle, -1, p_shp_object);
-	SHPDestroyObject(p_shp_object);
-	SHPClose(shp_handle);
-
-	// Open output xbase file
-	filename = filename + ".dbf";
-	DBFHandle dbf_handle = DBFCreate(filename.c_str());
-
-	// Add fields to xbase file
-	const unsigned int field_width = 10;
-	const unsigned int field_decimals = 0;
-	DBFAddField(dbf_handle, "id", FTInteger, field_width, field_decimals);
-
-	// Write NULL and clean up
-	DBFWriteNULLAttribute(dbf_handle, 0, 0);
-	DBFClose(dbf_handle);
 }
 
 
@@ -642,7 +674,7 @@ const std::vector<Point3d> DEM::GetSearchPoints(const DEM& rSearchArea, const in
 
 	// Expand vertices to include buffer room
 	const double bufferDist = numBuffCells * mCellSize;
-	std::vector<Point3d> new_vertices = ExpandVertices(vertices, bufferDist);
+	std::vector<Point3d> new_vertices = expandVertices(vertices, bufferDist);
 
 	// Loop through original DEM and select only those points within search area
 	std::vector<Point3d> search_points;
@@ -850,7 +882,7 @@ namespace {	// Anonymous namespace - only visible to current file
 		return filename;
 	}
 
-	const std::vector<Point3d> ExpandVertices(const std::vector<Point3d>& rVertices, const double bufferDist)
+	const std::vector<Point3d> expandVertices(const std::vector<Point3d>& rVertices, const double bufferDist)
 	{
 		// Perpendicular distance to expand by
 		const double dist = sqrt(2. * pow(bufferDist, 2.));
