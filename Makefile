@@ -24,11 +24,12 @@ DOXY_SRC = .doxyfile
 DOXY_HTML := $(DOCDIR)/html/index.html
 
 # Compiler options
-CFLAGS = -c -std=c++11 -O3 -flto -D_USE_MATH_DEFINES -Wall
+CXXFLAGS = -c -std=c++11 -O3 -flto -D_USE_MATH_DEFINES -Wall
 
 # Linker options
 LDFLAGS = -O3 -flto
 LDLIBS = -lshp -lalglib
+
 
 # NON-FILE TARGETS
 .PHONY: all debug doc clean
@@ -37,7 +38,7 @@ LDLIBS = -lshp -lalglib
 all: $(MKDIR) $(BIN)
 
 # DEBUG TARGET
-debug: CFLAGS := -g -pg -DEBUG $(filter-out -O% -flto, $(CFLAGS))
+debug: CXXFLAGS := -g -pg -DEBUG $(filter-out -O% -flto, $(CXXFLAGS))
 debug: LDFLAGS := -pg $(filter-out -O% -flto, $(LDFLAGS))
 debug: all
 
@@ -61,14 +62,14 @@ $(BIN): $(CPP_OBJ)
 
 # DETERMINE DEPENDICES
 $(DEP): $(CPP_SRC)
-	@$(CXX) -xc++ $(CFLAGS) -MM $^ > $(DEP)
+	@$(CXX) -xc++ $(CXXFLAGS) -MM $^ > $(DEP)
 	@sed -i 's|.*:|$(OBJDIR)/&|' $(DEP)
 
 -include $(DEP)
 
 # COMPILE C++
 $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
-	$(CXX) $(CFLAGS) $< -o $@
+	$(CXX) $(CXXFLAGS) $< -o $@
 
 # CLEAN PROJECT
 clean:
