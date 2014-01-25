@@ -23,27 +23,27 @@ DEP = .depend
 DOXY_SRC = .doxyfile
 
 # Compiler options
-CXXFLAGS = -c -std=c++11 -D_USE_MATH_DEFINES -Wall
+CFLAGS = -c -std=c++11 -O3 -flto -D_USE_MATH_DEFINES -Wall
 
-# Libraries
-LDFLAGS = -flto -O3
+# Linker options
+LDFLAGS = -O3 -flto
 LDLIBS = -lshp -lalglib
 
+# NON-FILE TARGETS
+.PHONY: all debug doc clean
 
 # DEFAULT TARGET
-all: CXXFLAGS += -O3 -flto
 all: $(MKDIR) $(BIN)
 
 # DEBUG TARGET
-debug: CXXFLAGS += -g -pg -DEBUG
-debug: LDFLAGS = -pg
-debug: $(MKDIR) $(BIN)
+debug: CFLAGS := -g -pg -DEBUG $(filter-out -O% -flto, $(CFLAGS))
+debug: LDFLAGS := -pg $(filter-out -O% -flto, $(LDFLAGS))
+debug: all
 
 # DOXYGEN TARGET
 doc: $(CPP_SRC) $(DOXY_SRC)
 	mkdir -p $(DOCDIR)
 	doxygen $(DOXY_SRC)
-
 
 # CREATE DIRS
 $(MKDIR):
@@ -57,18 +57,17 @@ $(BIN): $(CPP_OBJ)
 
 # DETERMINE DEPENDICES
 $(DEP): $(CPP_SRC)
-	@$(CXX) -xc++ $(CXXFLAGS) -MM $^ > $(DEP)
+	@$(CXX) -xc++ $(CFLAGS) -MM $^ > $(DEP)
 	@sed -i 's|.*:|$(OBJDIR)/&|' $(DEP)
 
 -include $(DEP)
 
 # COMPILE C++
 $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
-	$(CXX) $(CXXFLAGS) $< -o $@
-
+	$(CXX) $(CFLAGS) $< -o $@
 
 # CLEAN PROJECT
 clean:
-	$(RM) $(CPP_OBJ)
 	$(RM) $(BIN)
 	$(RM) $(DEP)
+	$(RM) $(CPP_OBJ)
