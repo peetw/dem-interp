@@ -19,8 +19,9 @@ CPP_OBJ := $(patsubst %.cpp, %.o, $(subst $(SRCDIR), $(OBJDIR), $(CPP_SRC)))
 # Dependency file
 DEP = .depend
 
-# Doxygen config file
+# Doxygen config and output files
 DOXY_SRC = .doxyfile
+DOXY_HTML := $(DOCDIR)/html/index.html
 
 # Compiler options
 CFLAGS = -c -std=c++11 -O3 -flto -D_USE_MATH_DEFINES -Wall
@@ -41,7 +42,10 @@ debug: LDFLAGS := -pg $(filter-out -O% -flto, $(LDFLAGS))
 debug: all
 
 # DOXYGEN TARGET
-doc: $(CPP_SRC) $(DOXY_SRC)
+doc: $(DOXY_HTML)
+
+# CREATE DOXYGEN DOCS
+$(DOXY_HTML): $(CPP_SRC) $(DOXY_SRC)
 	mkdir -p $(DOCDIR)
 	doxygen $(DOXY_SRC)
 
