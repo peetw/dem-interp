@@ -39,7 +39,7 @@ all: $(MKDIR) $(BIN)
 
 # DEBUG TARGET
 debug: CXXFLAGS := -g -pg -DEBUG $(filter-out -O% -flto, $(CXXFLAGS))
-debug: LDFLAGS := -pg $(filter-out -O% -flto, $(LDFLAGS))
+debug: LDFLAGS := -g -pg $(filter-out -O% -flto, $(LDFLAGS))
 debug: all
 
 # DOXYGEN TARGET
